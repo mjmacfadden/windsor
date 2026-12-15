@@ -1,10 +1,13 @@
+/*
+  Ported from the original style.css. Bootstrap 5 is imported in app/layout.tsx.
+*/
 * {
     box-sizing: border-box;
 }
 
 body {
 text-align: center;
-font-family: "Poppins", sans-serif;
+font-family: var(--font-poppins), sans-serif;
 padding-bottom:400px
 }
 .windsor_logo{
@@ -14,7 +17,7 @@ padding-bottom:400px
     color:#CCC;
     text-decoration:none;
     font-size:24px;
-    font-family: "Limelight", sans-serif;;
+    font-family: var(--font-limelight), sans-serif;
 }
 .back h2{
     font-size:14px;
@@ -26,13 +29,12 @@ padding-bottom:400px
     background:grey;
     color:white;
     width:150px;
-    padding: 3px 5 px;
+    padding: 3px 5px;
     font-size:22px;
     border-radius: 4px;
     left:50%;
     margin-left:-75px;
     z-index:10;
-    display:none;
 }
 
 .flip {
@@ -242,3 +244,89 @@ MOBILE ONLY
     }
 }
 
+/*
+=================================================
+ADDED IN THE NEXT.JS VERSION
+=================================================
+*/
+/* Thumbnails and stars are buttons now, so they work with a keyboard. */
+.thumb-button,
+.star-button {
+    background: none;
+    border: none;
+    padding: 0;
+}
+.star-button {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    line-height: 1;
+}
+.star-button .star-icon {
+    position: static;
+}
+.thumb.selected {
+    border: 1px solid grey;
+}
+.filters .dropdown-menu {
+    display: block;
+}
+.filters .dropdown-item {
+    cursor: pointer;
+    font-size: 12px;
+}
+
+/* Header account link */
+.site-header {
+    position: relative;
+}
+.account-link {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    font-size: 13px;
+    color: #8F9294;
+    text-decoration: none;
+}
+.account-link:hover {
+    color: #333;
+}
+
+/* Viewer pages (/c/<id> and old ?hide=true links) */
+.make-your-own {
+    font-size: 13px;
+    color: #8F9294;
+}
+
+/* Account and sign-in pages */
+.narrow-page {
+    max-width: 640px;
+    margin: 0 auto;
+    text-align: left;
+}
+.sent-card {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f1f1;
+}
+.sent-card img {
+    width: 64px;
+    border-radius: 6px;
+}
+.sent-card .meta {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+}
+.sent-card .meta p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Keep line breaks the sender typed in the message. */
+#message {
+    white-space: pre-wrap;
+}

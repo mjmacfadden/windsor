@@ -1,0 +1,40 @@
+{
+  "name": "windsor-greetings",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx scripts/dev.mts",
+    "dev:remote-db": "tsx scripts/migrate.mts && next dev",
+    "build": "tsx scripts/migrate.mts && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.mts",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "drizzle-orm": "^0.45.4",
+    "nanoid": "^6.0.2",
+    "next": "16.5.1",
+    "next-auth": "^5.0.0-beta.32",
+    "postgres": "^4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}
