@@ -66,6 +66,7 @@ export const designs: Design[] = [
   { id: "50", file: "birthday_baby_blue", name: "Birthday - Baby Blue", categories: ["birthday","birthday_boy"], printfulUrl: "https://windsorgreetings.printful.me/product/baby-blue" },
   { id: "51", file: "birthday_pink_wreath", name: "Birthday - Pink Wreath", categories: ["birthday","birthday_girl"], printfulUrl: "https://windsorgreetings.printful.me/product/birthday-pink-wreath" },
   { id: "52", file: "birthday_minimal_flowers", name: "Birthday - Minimal Flowers", categories: ["birthday","birthday_girl"], printfulUrl: "https://windsorgreetings.printful.me/product/birthday-minimal-flowers" },
+  { id: "53", file: "just_because_hang_in_there", name: "Hang In There", categories: ["just_because"], printfulUrl: "https://windsorgreetings.printful.me/" },
 ];
 
 export const categories: { id: string; label: string; sub?: { id: string; label: string }[] }[] = [
