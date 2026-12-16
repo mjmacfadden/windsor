@@ -40,7 +40,6 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
   const [view, setView] = useState<InkView>(DEFAULT_VIEW);
   const [sensitivity, setSensitivity] = useState(55);
   const [pen, setPen] = useState(PENS[1].hex);
-  const [removeEdgeMarks, setRemoveEdgeMarks] = useState(true);
   const [ink, setInk] = useState<string | "none" | null>(null); // the cleaned-up writing, as an image URL
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,11 +68,11 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
   useEffect(() => {
     if (!prepared) return;
     const timer = setTimeout(() => {
-      const canvas = renderHandwriting(prepared, { sensitivity, ink: hexToRgb(pen), removeEdgeMarks });
+      const canvas = renderHandwriting(prepared, { sensitivity, ink: hexToRgb(pen), removeEdgeMarks: true });
       setInk(canvas ? canvas.toDataURL("image/png") : "none");
     }, 60);
     return () => clearTimeout(timer);
-  }, [prepared, sensitivity, pen, removeEdgeMarks]);
+  }, [prepared, sensitivity, pen]);
 
   function loadPrepared(p: Prepared) {
     setPrepared(p);
@@ -302,18 +301,6 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
                 onChange={(e) => setSensitivity(Number(e.target.value))}
               />
               <p className="hint">Slide right if strokes look broken or faint; left if gray smudges show up.</p>
-              <div className="form-check">
-                <input
-                  className="form-check-input"
-                  type="checkbox"
-                  id="edges"
-                  checked={removeEdgeMarks}
-                  onChange={(e) => setRemoveEdgeMarks(e.target.checked)}
-                />
-                <label className="form-check-label small" htmlFor="edges">
-                  Remove the table, shadows and paper edges
-                </label>
-              </div>
             </div>
 
             <button type="button" className="btn btn-secondary w-100 mt-3" onClick={applyNote} disabled={!ink || ink === "none"}>
