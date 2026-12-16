@@ -577,7 +577,8 @@ HANDWRITING TEST PAGE (app/lab/handwriting)
 .lab-original {
     width: 100%;
     aspect-ratio: 4/5;
-    object-fit: cover;
+    object-fit: contain;
+    background: #f3f3f3;
     border-radius: 10px;
 }
 .lab-card {
@@ -600,4 +601,27 @@ HANDWRITING TEST PAGE (app/lab/handwriting)
     .lab-compare {
         grid-template-columns: 1fr;
     }
+}
+.lab-camera {
+    margin-bottom: 16px;
+}
+.viewfinder {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto 12px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+.viewfinder video {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.viewfinder .guide {
+    position: absolute;
+    border: 2px dashed rgb(255 255 255 / .85);
+    border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / .25);
+    pointer-events: none;
 }

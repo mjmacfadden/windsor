@@ -1,8 +1,9 @@
 "use client";
-// Test page for the handwriting idea: take a photo of a note on paper and see it
-// cleaned up into pen strokes on a card. Nothing leaves the browser.
+// Test page for the handwriting idea: photograph a note on paper (live camera,
+// or upload a photo) and see it cleaned up into pen strokes on a card.
+// Nothing leaves the browser.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prepareHandwriting, renderHandwriting, samplePhoto, type Prepared } from "@/lib/handwriting";
 
 const INKS: { id: string; label: string; rgb: [number, number, number] }[] = [
@@ -12,6 +13,10 @@ const INKS: { id: string; label: string; rgb: [number, number, number] }[] = [
 ];
 
 type Result = { url: string; width: number; height: number } | "none";
+
+// The dashed guide on the camera view sits this far in from each edge; the
+// picture is cropped to it, which leaves most of the room behind the paper out.
+const GUIDE_INSET = 0.06;
 
 export default function HandwritingLab() {
   const [original, setOriginal] = useState<string | null>(null);
@@ -23,6 +28,20 @@ export default function HandwritingLab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timing, setTiming] = useState<number | null>(null);
+
+  // Live camera. "environment" is a phone's back camera; "user" is the front
+  // one, and a laptop's webcam whichever is asked for.
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Show the stream in the <video> once it is on the page.
+  useEffect(() => {
+    if (videoRef.current && stream) videoRef.current.srcObject = stream;
+  }, [stream]);
+
+  // Turn the camera off when leaving the page.
+  useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
 
   // Redraw whenever the photo or a setting changes (after a short pause while sliding).
   useEffect(() => {
@@ -57,6 +76,54 @@ export default function HandwritingLab() {
     }
   }
 
+  async function startCamera(want: "environment" | "user" = facing) {
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("This browser can't use the camera here. Upload a photo instead.");
+      return;
+    }
+    stream?.getTracks().forEach((t) => t.stop());
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: want }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      setFacing(want);
+      setStream(s);
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : "";
+      setError(
+        name === "NotAllowedError"
+          ? "Camera access was blocked. Allow it in your browser's settings, or upload a photo instead."
+          : name === "NotFoundError"
+            ? "No camera was found. Upload a photo instead."
+            : "The camera couldn't start. Upload a photo instead.",
+      );
+    }
+  }
+
+  function stopCamera() {
+    stream?.getTracks().forEach((t) => t.stop());
+    setStream(null);
+  }
+
+  // Take the current frame, cropped to the guide, then turn the camera off.
+  function capture() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const sx = Math.round(video.videoWidth * GUIDE_INSET);
+    const sy = Math.round(video.videoHeight * GUIDE_INSET);
+    const sw = video.videoWidth - 2 * sx;
+    const sh = video.videoHeight - 2 * sy;
+    const canvas = document.createElement("canvas");
+    canvas.width = sw;
+    canvas.height = sh;
+    canvas.getContext("2d")!.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+    stopCamera();
+    setOriginal(canvas.toDataURL("image/jpeg", 0.9));
+    setPrepared(prepareHandwriting(canvas, sw, sh));
+  }
+
   function openSample() {
     setError(null);
     const canvas = samplePhoto();
@@ -68,17 +135,38 @@ export default function HandwritingLab() {
     <main className="lab">
       <h1>Handwriting test</h1>
       <p className="lead-text">
-        Write a short note on plain paper, then take a photo of it. Fill the frame with the paper and keep your shadow off it.
-        This page is private and nothing you choose is uploaded.
+        Write a short note on plain paper, then hold it up to the camera (or upload a photo). Fill the dashed box with the
+        paper, in good light. This page is private and nothing leaves your device.
       </p>
 
+      {stream ? (
+        <div className="lab-camera">
+          <div className="viewfinder">
+            <video ref={videoRef} autoPlay playsInline muted />
+            <div className="guide" style={{ inset: `${GUIDE_INSET * 100}%` }} aria-hidden="true" />
+          </div>
+          <div className="lab-actions">
+            <button type="button" className="btn btn-secondary" onClick={capture}>
+              <i className="bi bi-camera" /> Take picture
+            </button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => startCamera(facing === "user" ? "environment" : "user")}>
+              <i className="bi bi-arrow-repeat" /> Switch camera
+            </button>
+            <button type="button" className="btn btn-outline-secondary" onClick={stopCamera}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="lab-actions">
-        <label className="btn btn-secondary">
-          <i className="bi bi-camera" /> Take photo or choose image
+        <button type="button" className="btn btn-secondary" onClick={() => startCamera()}>
+          <i className="bi bi-camera-video" /> Use camera
+        </button>
+        <label className="btn btn-outline-secondary">
+          <i className="bi bi-upload" /> Upload a photo
           <input
             type="file"
             accept="image/*"
-            capture="environment"
             hidden
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -91,6 +179,7 @@ export default function HandwritingLab() {
           Try a sample photo
         </button>
       </div>
+      )}
       {busy && <p className="text-muted small">Reading the photo…</p>}
       {error && <p className="text-danger small">{error}</p>}
 
