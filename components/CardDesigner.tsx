@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
+import HandwritingCapture from "./HandwritingCapture";
 import {
   designs,
   getDesign,
@@ -25,7 +26,7 @@ import {
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
 import { copyText } from "@/lib/clipboard";
-import { importFavorites, saveCard, setFavorite } from "@/app/actions";
+import { importFavorites, saveCard, saveHandwrittenCard, setFavorite } from "@/app/actions";
 
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
@@ -70,6 +71,12 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const [from, setFrom] = useState(initial.from);
   const [message, setMessage] = useState(initial.message);
   const [flipped, setFlipped] = useState(false);
+  // The note is typed, or handwritten (signed-in users): a photo of a note on
+  // paper, cleaned up into a card-sized image. One or the other, never both.
+  const [noteMode, setNoteMode] = useState<"type" | "hand">("type");
+  const [handwriting, setHandwriting] = useState<string | null>(null);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureUsed, setCaptureUsed] = useState(false); // keep it mounted once opened, so "Change note" picks up where you left off
   // Phone steps. A link that already names a design opens on "write".
   const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
 
@@ -153,14 +160,21 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   // ----- Share: signed-in users get a short saved link; everyone else the long one.
   async function share() {
     let url: string;
+    const handwritten = noteMode === "hand";
+    if (handwritten && (!signedIn || !handwriting)) {
+      showToast(signedIn ? "ADD YOUR NOTE FIRST" : "SIGN IN FIRST");
+      return;
+    }
     if (signedIn && designId) {
-      const key = JSON.stringify([designId, to, from, message]);
+      const key = handwritten ? JSON.stringify([designId, handwriting]) : JSON.stringify([designId, to, from, message]);
       if (lastSaved.current?.key === key) {
         url = lastSaved.current.url;
       } else {
         setSharing(true);
         try {
-          const id = await saveCard({ designId, to, from, message });
+          const id = handwritten
+            ? await saveHandwrittenCard(designId, handwriting!)
+            : await saveCard({ designId, to, from, message });
           url = `${window.location.origin}/c/${id}`;
           lastSaved.current = { key, url };
         } catch {
@@ -266,14 +280,73 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
           to={to}
           from={from}
           message={message}
+          handwritingSrc={noteMode === "hand" ? handwriting : null}
           flipped={flipped}
           onFlip={() => setFlipped((f) => !f)}
         />
 
         <form className="fields" onSubmit={(e) => e.preventDefault()}>
-          <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
-          <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
-          <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
+          <div className="note-mode btn-group w-100" role="group" aria-label="How to write your note">
+            <button
+              type="button"
+              className={`btn btn-sm ${noteMode === "type" ? "btn-secondary" : "btn-outline-secondary"}`}
+              aria-pressed={noteMode === "type"}
+              onClick={() => setNoteMode("type")}
+            >
+              <i className="bi bi-fonts" /> Type it
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${noteMode === "hand" ? "btn-secondary" : "btn-outline-secondary"}`}
+              aria-pressed={noteMode === "hand"}
+              onClick={() => {
+                setNoteMode("hand");
+                if (handwriting) setFlipped(true);
+              }}
+            >
+              <i className="bi bi-pen" /> Write by hand
+            </button>
+          </div>
+
+          {noteMode === "type" ? (
+            <>
+              <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
+              <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
+              <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
+            </>
+          ) : !signedIn ? (
+            <p className="hand-note small text-muted">
+              Write a note on paper and we&apos;ll put it on the card in your own handwriting.{" "}
+              <Link href="/signin" className="text-muted">Sign in</Link> (it&apos;s free) to add one.
+            </p>
+          ) : handwriting ? (
+            <div className="d-flex gap-2">
+              <button type="button" className="btn btn-outline-secondary btn-sm flex-fill" onClick={() => setCaptureOpen(true)}>
+                <i className="bi bi-pencil" /> Change note
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm"
+                onClick={() => {
+                  setHandwriting(null);
+                  setFlipped(false);
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline-secondary w-100 hand-add"
+              onClick={() => {
+                setCaptureUsed(true);
+                setCaptureOpen(true);
+              }}
+            >
+              <i className="bi bi-camera" /> Add your handwritten note
+            </button>
+          )}
           <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
             Preview <i className="bi bi-arrow-right" />
           </button>
@@ -293,6 +366,18 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
           </a>
         </div>
       </aside>
+
+      {captureUsed && (
+        <HandwritingCapture
+          open={captureOpen}
+          onClose={() => setCaptureOpen(false)}
+          onUse={(png) => {
+            setHandwriting(png);
+            setCaptureOpen(false);
+            setFlipped(true);
+          }}
+        />
+      )}
 
       {/* ---------- Browsing the designs (right side on desktop) ---------- */}
       <section className="browser" aria-label="Card designs">

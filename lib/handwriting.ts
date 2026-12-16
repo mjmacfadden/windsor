@@ -219,44 +219,6 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
   return out;
 }
 
-// A made-up photo of a handwritten note: off-white paper on a wooden table, lit
-// unevenly, so the test page can be tried without a camera.
-export function samplePhoto(): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = 1200;
-  c.height = 1500;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#6f5b47"; // table
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.save();
-  ctx.translate(600, 760);
-  ctx.rotate(-0.03);
-  ctx.fillStyle = "#ece6da"; // paper
-  ctx.fillRect(-520, -660, 1040, 1320);
-  ctx.fillStyle = "#1f2b4d"; // ballpoint
-  ctx.font = "italic 78px 'Bradley Hand', 'Segoe Script', 'Comic Sans MS', cursive";
-  ["Happy birthday, Sam!", "Hope your day is", "full of cake and", "good friends.", "", "Love, Alex"].forEach((line, i) =>
-    ctx.fillText(line, -430, -420 + i * 120),
-  );
-  ctx.restore();
-  // A shadow falling across one corner, and a little grain.
-  const shade = ctx.createLinearGradient(0, 0, 1200, 1500);
-  shade.addColorStop(0, "rgba(0,0,0,0.38)");
-  shade.addColorStop(0.55, "rgba(0,0,0,0.05)");
-  shade.addColorStop(1, "rgba(0,0,0,0.18)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, c.width, c.height);
-  const img = ctx.getImageData(0, 0, c.width, c.height);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 14;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
-
 // ----- Placing the writing on the card -----
 
 // Where the writing sits on the card: moved by x, y (in card widths), turned by
@@ -268,7 +230,7 @@ export const INK_AREA = 0.84;
 
 // Draws the writing onto a transparent card-sized (4:5) image, exactly as the
 // arranger shows it, and returns it as a PNG data URL.
-export async function saveArrangedInk(src: string, view: InkView, cardWidth = 1200): Promise<string> {
+export async function saveArrangedInk(src: string, view: InkView, cardWidth = 1000): Promise<string> {
   const img = new Image();
   img.src = src;
   await img.decode();
