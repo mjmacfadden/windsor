@@ -26,7 +26,7 @@ import {
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
 import { copyText } from "@/lib/clipboard";
-import { importFavorites, saveCard, saveHandwrittenCard, setFavorite } from "@/app/actions";
+import { importFavorites, saveCard, saveHandwrittenCard, setFavorite, updateSentCard } from "@/app/actions";
 
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
@@ -61,11 +61,14 @@ type Step = "pick" | "write" | "send";
 type Props = {
   initial: { designId?: string; to: string; from: string; message: string };
   signedIn: boolean;
+  // Set when changing a card you already sent (Edit in My cards): Share becomes
+  // "Save changes" and updates that card, so its link shows the new version.
+  editing?: { id: string; handwritingUrl: string | null };
   // The signed-in user's favorites from the database; null when signed out.
   accountFavorites: string[] | null;
 };
 
-export default function CardDesigner({ initial, signedIn, accountFavorites }: Props) {
+export default function CardDesigner({ initial, signedIn, accountFavorites, editing }: Props) {
   const [designId, setDesignId] = useState(getDesign(initial.designId)?.id);
   const [to, setTo] = useState(initial.to);
   const [from, setFrom] = useState(initial.from);
@@ -73,8 +76,9 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const [flipped, setFlipped] = useState(false);
   // The note is typed, or handwritten (signed-in users): a photo of a note on
   // paper, cleaned up into a card-sized image. One or the other, never both.
-  const [noteMode, setNoteMode] = useState<"type" | "hand">("type");
-  const [handwriting, setHandwriting] = useState<string | null>(null);
+  const [noteMode, setNoteMode] = useState<"type" | "hand">(editing?.handwritingUrl ? "hand" : "type");
+  // A data: URL for a note made here, or the stored note's address when editing.
+  const [handwriting, setHandwriting] = useState<string | null>(editing?.handwritingUrl ?? null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [captureUsed, setCaptureUsed] = useState(false); // keep it mounted once opened, so "Change note" picks up where you left off
   // Phone steps. A link that already names a design opens on "write".
@@ -126,11 +130,13 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   }
 
   // ----- Keep the address bar in step with the card, like the original site did.
+  // (When editing a sent card the address stays /?edit=<id>.)
   useEffect(() => {
+    if (editing) return;
     const blank = !designId && !to && !from && !message;
     const url = blank ? "/" : `/?${cardQuery({ designId, to, from, message }, false)}`;
     window.history.replaceState(null, "", url);
-  }, [designId, to, from, message]);
+  }, [designId, to, from, message, editing]);
 
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -158,6 +164,32 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   }
 
   // ----- Share: signed-in users get a short saved link; everyone else the long one.
+  // ----- Editing a sent card: save over it; the link stays the same.
+  async function saveChanges() {
+    if (!editing || !designId) return;
+    if (noteMode === "hand" && !handwriting) {
+      showToast("ADD YOUR NOTE FIRST");
+      return;
+    }
+    setSharing(true);
+    try {
+      await updateSentCard(editing.id, {
+        designId,
+        to,
+        from,
+        message,
+        note: noteMode === "hand" ? "hand" : "typed",
+        // Only a newly made note is sent; otherwise the stored one is kept.
+        image: noteMode === "hand" && handwriting?.startsWith("data:") ? handwriting : undefined,
+      });
+      showToast("CHANGES SAVED");
+    } catch {
+      showToast("COULDN'T SAVE");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   async function share() {
     let url: string;
     const handwritten = noteMode === "hand";
@@ -253,6 +285,17 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   return (
     <main className="designer" data-step={step}>
       {toast && <p className="copied">{toast}</p>}
+      {editing && (
+        <div className="editing-banner">
+          <span>
+            <i className="bi bi-pencil" /> Editing a card you sent. Saving updates the link you already shared.
+          </span>
+          <span className="editing-links">
+            <a href={`/c/${editing.id}`} target="_blank" rel="noreferrer">View card</a>
+            <Link href="/account">Done</Link>
+          </span>
+        </div>
+      )}
 
       {/* ---------- The card and its message (left column on desktop) ---------- */}
       <aside className="composer">
@@ -321,7 +364,14 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
             </p>
           ) : handwriting ? (
             <div className="d-flex gap-2">
-              <button type="button" className="btn btn-outline-secondary btn-sm flex-fill" onClick={() => setCaptureOpen(true)}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm flex-fill"
+                onClick={() => {
+                  setCaptureUsed(true); // a reopened card's note was made elsewhere, so the panel may not exist yet
+                  setCaptureOpen(true);
+                }}
+              >
                 <i className="bi bi-pencil" /> Change note
               </button>
               <button
@@ -353,8 +403,8 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
         </form>
 
         <div className="send-actions">
-          <button type="button" className="btn btn-secondary w-100" onClick={share} disabled={sharing}>
-            {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
+          <button type="button" className="btn btn-secondary w-100" onClick={editing ? saveChanges : share} disabled={sharing}>
+            {sharing ? "Saving…" : editing ? "Save changes" : "Share"} <i className={editing ? "bi bi-check2" : "bi bi-send"} />
           </button>
           {!signedIn && (
             <p className="small text-muted my-0">

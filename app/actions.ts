@@ -53,6 +53,15 @@ export async function importFavorites(designIds: string[]): Promise<string[]> {
 
 // ----- Sent cards ----------------------------------------------------------
 
+// A handwritten note arrives from the browser as a data: URL; check it's a PNG of the card's size.
+function decodeHandwriting(imageDataUrl: string): Buffer {
+  const prefix = "data:image/png;base64,";
+  if (typeof imageDataUrl !== "string" || !imageDataUrl.startsWith(prefix)) throw new Error("That isn't a PNG image.");
+  const bytes = Buffer.from(imageDataUrl.slice(prefix.length), "base64");
+  checkHandwritingPng(bytes);
+  return bytes;
+}
+
 export type CardInput = { designId: string; to: string; from: string; message: string };
 
 // Saves the card to the signed-in user's history and returns its short id.
@@ -77,15 +86,57 @@ export async function saveCard(input: CardInput): Promise<string> {
 export async function saveHandwrittenCard(designId: string, imageDataUrl: string): Promise<string> {
   const userId = await requireUserId();
   if (!getDesign(designId)) throw new Error("Pick a design first.");
-  const prefix = "data:image/png;base64,";
-  if (typeof imageDataUrl !== "string" || !imageDataUrl.startsWith(prefix)) throw new Error("That isn't a PNG image.");
-  const bytes = Buffer.from(imageDataUrl.slice(prefix.length), "base64");
-  checkHandwritingPng(bytes);
   const id = newCardId();
-  const handwritingUrl = await storeHandwriting(id, bytes);
+  const handwritingUrl = await storeHandwriting(id, decodeHandwriting(imageDataUrl));
   await db.insert(sentCards).values({ id, userId, designId, handwritingUrl });
   revalidatePath("/account");
   return id;
+}
+
+// Changes a card you already sent. The link stays the same, so whoever has it
+// sees the new version. `note` says whether it's typed or handwritten; a
+// handwritten one keeps its image unless a new one (`image`) comes along.
+export type CardUpdate = CardInput & { note: "typed" | "hand"; image?: string };
+
+export async function updateSentCard(id: string, input: CardUpdate): Promise<void> {
+  const userId = await requireUserId();
+  if (!getDesign(input.designId)) throw new Error("Pick a design first.");
+  const [card] = await db
+    .select()
+    .from(sentCards)
+    .where(and(eq(sentCards.id, id), eq(sentCards.userId, userId)))
+    .limit(1);
+  if (!card) throw new Error("That card isn't yours to change.");
+
+  let handwritingUrl: string | null = null;
+  if (input.note === "hand") {
+    if (input.image) {
+      handwritingUrl = await storeHandwriting(id, decodeHandwriting(input.image));
+    } else if (card.handwritingUrl) {
+      handwritingUrl = card.handwritingUrl;
+    } else {
+      throw new Error("Add your handwritten note first.");
+    }
+  }
+
+  await db
+    .update(sentCards)
+    .set(
+      handwritingUrl
+        ? { designId: input.designId, toName: "", fromName: "", message: "", handwritingUrl }
+        : {
+            designId: input.designId,
+            toName: String(input.to ?? "").slice(0, LIMITS.name),
+            fromName: String(input.from ?? "").slice(0, LIMITS.name),
+            message: String(input.message ?? "").slice(0, LIMITS.message),
+            handwritingUrl: null,
+          },
+    )
+    .where(eq(sentCards.id, id));
+  // The old image is no longer used once it's replaced or the card is typed.
+  if (card.handwritingUrl && card.handwritingUrl !== handwritingUrl) await removeHandwriting(card.handwritingUrl);
+  revalidatePath("/account");
+  revalidatePath(`/c/${id}`);
 }
 
 export async function deleteSentCard(formData: FormData): Promise<void> {

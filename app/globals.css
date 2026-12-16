@@ -698,3 +698,27 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     border: 0;
     padding: 0;
 }
+
+/* Editing a sent card (CardDesigner with `editing`) */
+.editing-banner {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    justify-content: space-between;
+    background: #f3f4f6;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #495057;
+    text-align: left;
+}
+.editing-banner .editing-links {
+    display: flex;
+    gap: 14px;
+}
+.editing-banner a {
+    color: #495057;
+    font-weight: 600;
+}

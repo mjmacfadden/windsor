@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getFavoriteIds, listSentCards } from "@/lib/data";
 import { getDesign, imageUrl, thumbUrl } from "@/lib/designs";
-import { deleteSentCard, signOutAction } from "@/app/actions";
+import { signOutAction } from "@/app/actions";
 import CopyLinkButton from "@/components/CopyLinkButton";
+import DeleteCardButton from "@/components/DeleteCardButton";
 
 export const metadata = { title: "My cards · Windsor Greetings" };
 
@@ -56,12 +57,10 @@ export default async function AccountPage() {
                 <p className="text-muted small">{card.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</p>
               </div>
               <CopyLinkButton path={`/c/${card.id}`} />
-              <form action={deleteSentCard}>
-                <input type="hidden" name="id" value={card.id} />
-                <button className="btn btn-sm btn-outline-danger" aria-label="Delete card">
-                  <i className="bi bi-trash" />
-                </button>
-              </form>
+              <Link href={`/?edit=${card.id}`} className="btn btn-sm btn-outline-secondary" aria-label="Edit card" title="Edit card">
+                <i className="bi bi-pencil" />
+              </Link>
+              <DeleteCardButton id={card.id} />
             </div>
           ))
         )}
