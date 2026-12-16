@@ -94,6 +94,9 @@ export const sentCards = pgTable(
     toName: text("to_name").notNull().default(""),
     fromName: text("from_name").notNull().default(""),
     message: text("message").notNull().default(""),
+    // A handwritten note (PNG, card-sized, transparent) shown instead of
+    // To / From / message. Stored in Vercel Blob; null for typed cards.
+    handwritingUrl: text("handwriting_url"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
   (t) => [index("sent_cards_user_idx").on(t.userId, t.createdAt)],

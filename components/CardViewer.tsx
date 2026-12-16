@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
 
-type Props = { imageSrc: string; to: string; from: string; message: string };
+type Props = { imageSrc: string; to: string; from: string; message: string; handwritingSrc?: string | null };
 
 export default function CardViewer(props: Props) {
   const [flipped, setFlipped] = useState(false);

@@ -43,8 +43,16 @@ export default async function AccountPage() {
                 <img src={imageUrl(getDesign(card.designId))} alt="" />
               </Link>
               <div className="meta">
-                <p><strong>To:</strong> {card.toName || "—"}</p>
-                <p className="text-muted">{card.message || "No message"}</p>
+                {card.handwritingUrl ? (
+                  <p className="text-muted">
+                    <i className="bi bi-pen" /> Handwritten note
+                  </p>
+                ) : (
+                  <>
+                    <p><strong>To:</strong> {card.toName || "—"}</p>
+                    <p className="text-muted">{card.message || "No message"}</p>
+                  </>
+                )}
                 <p className="text-muted small">{card.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</p>
               </div>
               <CopyLinkButton path={`/c/${card.id}`} />

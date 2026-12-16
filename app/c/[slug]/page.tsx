@@ -24,6 +24,7 @@ export default async function SentCardPage({ params }: PageProps<"/c/[slug]">) {
       to={card.toName}
       from={card.fromName}
       message={card.message}
+      handwritingSrc={card.handwritingUrl}
     />
   );
 }

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local Postgres data (npm run dev)
 /.pgdata
+
+# handwriting images saved locally when Vercel Blob is not connected
+/.handwriting-dev

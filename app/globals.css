@@ -8,7 +8,7 @@
 body {
 text-align: center;
 font-family: var(--font-poppins), sans-serif;
-padding-bottom:400px
+padding-bottom:40px
 }
 .windsor_logo{
     width:90px;
@@ -151,43 +151,6 @@ p.jiggle:hover {
 
 /*
 =================================================
-FILTER BUTTONS
-=================================================
-*/
-.filters button{
-    font-size:10px !important;
-    margin-bottom:5px;
-    cursor: pointer;
-}
-
-.input_form{
-    position:relative;
-}
-.filters{
-    position:absolute;
-    bottom:40px;
-}
-
-/*
-=================================================
-PRINTFUL
-=================================================
-*/
-#printful_button{
-    width:100%;
-}
-#printful{
-    color:#8F9294;
-    text-decoration: none;
-    transition:.2s;
-    width:100%;
-}
-#printful:hover{
-    color:#FFF;
-}
-
-/*
-=================================================
 STARS
 =================================================
 */
@@ -238,10 +201,6 @@ MOBILE ONLY
     .back{
         margin:0 auto 20px auto;
     }
-    .filters{
-        position:static;
-        margin-top:44px;
-    }
 }
 
 /*
@@ -267,13 +226,6 @@ ADDED IN THE NEXT.JS VERSION
 }
 .thumb.selected {
     border: 1px solid grey;
-}
-.filters .dropdown-menu {
-    display: block;
-}
-.filters .dropdown-item {
-    cursor: pointer;
-    font-size: 12px;
 }
 
 /* Header account link */
@@ -329,4 +281,420 @@ ADDED IN THE NEXT.JS VERSION
 /* Keep line breaks the sender typed in the message. */
 #message {
     white-space: pre-wrap;
+}
+
+/*
+=================================================
+CARD MAKER (components/CardDesigner.tsx)
+Desktop: card column on the left stays in view; designs on the right.
+Phone: one step at a time, picked by data-step on <main>.
+=================================================
+*/
+.designer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 16px 24px;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+.only-mobile {
+    display: none !important;
+}
+
+/* The card and form. "sticky" keeps it in view while the page scrolls. */
+.composer {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 4px 4px 8px;
+}
+.composer .center-card {
+    max-width: 260px;
+    max-height: none;
+}
+.composer .flip {
+    margin-bottom: .25em;
+}
+.composer #flipTrigger {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.fields textarea {
+    resize: vertical;
+}
+.send-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* space between Share, the sign-in note and the paper copy */
+}
+.send-actions .paper-copy {
+    color: #8F9294;
+}
+.send-actions .paper-copy:hover {
+    color: #FFF;
+}
+
+/* Browsing */
+.browse-tools {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+    padding: 4px 0 6px;
+}
+.search {
+    position: relative;
+    margin-bottom: 10px;
+}
+.search .bi-search {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8F9294;
+    font-size: 14px;
+}
+.search input {
+    padding-left: 34px;
+    border-radius: 999px;
+}
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.chip-row.sub {
+    padding-left: 12px;
+    border-left: 2px solid #e5e5e5;
+}
+.chip {
+    font-size: 12px !important;
+    padding: 2px 12px !important;
+}
+.result-count {
+    text-align: left;
+    font-size: 12px;
+    color: #8F9294;
+    margin: 4px 0 0;
+}
+.empty {
+    margin-top: 16px;
+}
+.thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 14px;
+    margin-top: 10px;
+}
+.tile {
+    position: relative;
+}
+.tile .thumb-button {
+    display: block;
+    width: 100%;
+}
+.tile img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4/5;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #eee;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.tile .thumb-button:hover img {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+}
+.tile img.selected {
+    outline: 3px solid #6c757d;
+    outline-offset: 2px;
+}
+.load-more {
+    height: 1px;
+}
+
+/* ----- Phones: one step at a time ----- */
+@media (max-width: 767px) {
+    .designer {
+        display: block;
+        padding: 0 12px 96px;
+    }
+    .only-mobile {
+        display: revert !important;
+    }
+    .designer[data-step="pick"] .composer,
+    .designer[data-step="write"] .browser,
+    .designer[data-step="send"] .browser,
+    .designer[data-step="write"] .send-actions,
+    .designer[data-step="send"] .fields {
+        display: none !important;
+    }
+    .composer {
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+    .composer .center-card {
+        max-width: 220px;
+    }
+    .designer[data-step="send"] .center-card {
+        max-width: 320px;
+    }
+    .step-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 0 8px;
+        font-size: 14px;
+        color: #6c757d;
+    }
+    .step-header .back-link {
+        color: #6c757d;
+        text-decoration: none;
+        padding: 0;
+        font-size: 14px;
+    }
+    .pick-title {
+        font-size: 20px;
+        margin: 4px 0 10px;
+    }
+    .chip-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 0 -12px 6px;
+        padding: 0 12px;
+    }
+    .chip-row::-webkit-scrollbar {
+        display: none;
+    }
+    .chip-row.sub {
+        border-left: none;
+        padding-left: 12px;
+    }
+    .chip {
+        flex: 0 0 auto;
+    }
+    .thumb-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .pick-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        background: #fff;
+        border-top: 1px solid #e5e5e5;
+        box-shadow: 0 -4px 12px rgb(0 0 0 / .06);
+    }
+    .pick-bar img {
+        width: 36px;
+        border-radius: 4px;
+    }
+    .pick-bar .name {
+        flex: 1;
+        min-width: 0;
+        text-align: left;
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/*
+=================================================
+HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
+=================================================
+*/
+/* Type it / Write by hand switch in the card maker */
+.note-mode .btn {
+    font-size: 13px;
+}
+.hand-note {
+    margin: 4px 0;
+    text-align: left;
+}
+/* The card's back when the note is handwritten: the image is the whole back. */
+.flip > .back.handwritten {
+    padding: 0;
+}
+.back.handwritten img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The panel that opens over the card maker */
+.hw-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgb(0 0 0 / .45);
+    overflow-y: auto;
+    padding: 24px 12px;
+}
+.hw-overlay[hidden] {
+    display: none;
+}
+.hw-panel {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 8px 18px 20px;
+    box-shadow: 0 10px 40px rgb(0 0 0 / .3);
+}
+.hw-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.hw-header .back-link {
+    padding: 0;
+    font-size: 14px;
+    color: #6c757d;
+    text-decoration: none;
+}
+.hw-intro {
+    font-size: 14px;
+    color: #6c757d;
+    margin: 8px 0 14px;
+}
+.hw-panel .hint {
+    font-size: 12px;
+    color: #8F9294;
+    margin: 6px 0 4px;
+}
+.lab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+/* Camera */
+.viewfinder {
+    position: relative;
+    width: min(100%, 56vh); /* 56vh wide = 70vh tall at 4:5, so it fits the screen */
+    margin: 0 auto 12px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+.viewfinder video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.viewfinder .guide {
+    position: absolute;
+    border: 2px dashed rgb(255 255 255 / .85);
+    border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / .25);
+    pointer-events: none;
+}
+
+/* Placing the note on the card */
+.lab-card {
+    aspect-ratio: 4/5;
+    background: #fff;
+    border: 1px solid #f1f1f1;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
+    padding: 8%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 52vh);
+    margin: 0 auto;
+}
+.lab-card.arrange {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    container-type: inline-size; /* lets the ink layer move in card widths (cqw) */
+    touch-action: none; /* fingers move the writing instead of scrolling the page */
+    cursor: grab;
+    user-select: none;
+}
+.lab-card.arrange:active {
+    cursor: grabbing;
+}
+.ink-layer {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center;
+}
+.ink-layer img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+.arrange-controls {
+    max-width: 340px;
+    margin: 8px auto 0;
+    text-align: left;
+}
+.arrange-controls .form-range {
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* Pen colors */
+.ink-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 6px;
+}
+.ink-row .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+.ink-row .swatch.rainbow {
+    background: conic-gradient(#e33, #e93, #ed3, #3c5, #39e, #83e, #e33);
+}
+.custom-pen {
+    position: relative;
+    overflow: hidden;
+}
+.custom-pen input[type="color"] {
+    /* invisible, but covering the chip, so tapping it opens the color picker */
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
 }

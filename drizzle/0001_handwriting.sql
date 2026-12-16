@@ -1,0 +1,1 @@
+ALTER TABLE "sent_cards" ADD COLUMN "handwriting_url" text;

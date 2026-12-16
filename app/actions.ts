@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { favorites, sentCards } from "@/db/schema";
 import { getDesign } from "@/lib/designs";
 import { getFavoriteIds } from "@/lib/data";
+import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
 
 // Short, unambiguous codes for card links: /c/k7m2qx9p
 const newCardId = customAlphabet("23456789abcdefghjkmnpqrstuvwxyz", 8);
@@ -71,11 +72,31 @@ export async function saveCard(input: CardInput): Promise<string> {
   return id;
 }
 
+// Saves a handwritten card: the note is a card-sized PNG (from the browser,
+// as a data: URL) shown on the back instead of To / From / message.
+export async function saveHandwrittenCard(designId: string, imageDataUrl: string): Promise<string> {
+  const userId = await requireUserId();
+  if (!getDesign(designId)) throw new Error("Pick a design first.");
+  const prefix = "data:image/png;base64,";
+  if (typeof imageDataUrl !== "string" || !imageDataUrl.startsWith(prefix)) throw new Error("That isn't a PNG image.");
+  const bytes = Buffer.from(imageDataUrl.slice(prefix.length), "base64");
+  checkHandwritingPng(bytes);
+  const id = newCardId();
+  const handwritingUrl = await storeHandwriting(id, bytes);
+  await db.insert(sentCards).values({ id, userId, designId, handwritingUrl });
+  revalidatePath("/account");
+  return id;
+}
+
 export async function deleteSentCard(formData: FormData): Promise<void> {
   const userId = await requireUserId();
   const id = String(formData.get("id") ?? "");
   // The userId check means people can only delete their own cards.
-  await db.delete(sentCards).where(and(eq(sentCards.id, id), eq(sentCards.userId, userId)));
+  const [deleted] = await db
+    .delete(sentCards)
+    .where(and(eq(sentCards.id, id), eq(sentCards.userId, userId)))
+    .returning({ handwritingUrl: sentCards.handwritingUrl });
+  if (deleted?.handwritingUrl) await removeHandwriting(deleted.handwritingUrl);
   revalidatePath("/account");
 }
 

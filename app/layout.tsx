@@ -33,7 +33,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${poppins.variable} ${limelight.variable}`}>
-      <body id="top">
+      {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla) add attributes to <body> before React loads. */}
+      <body id="top" suppressHydrationWarning>
         <header className="container-fluid site-header">
           <div className="row">
             <div className="col pt-3">
