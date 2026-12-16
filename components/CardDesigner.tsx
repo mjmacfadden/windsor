@@ -5,7 +5,7 @@
 //
 // Layout (styles in app/globals.css, under "CARD MAKER"):
 // - Desktop: the card and message form sit in a left column that stays in view
-//   ("sticky") and shrinks once you scroll; the designs fill the right side.
+//   ("sticky") while you scroll; the designs fill the right side.
 // - Phone: three steps, one screen each: pick a card, write it, send it.
 //   `step` decides which parts show; on desktop everything shows at once.
 
@@ -72,8 +72,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const [flipped, setFlipped] = useState(false);
   // Phone steps. A link that already names a design opens on "write".
   const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
-  // Desktop: shrink the card once the page has scrolled.
-  const [compact, setCompact] = useState(false);
 
   // Browsing: an occasion (or "favorites"), a style, and search words.
   const [occasion, setOccasion] = useState<string | null>(null);
@@ -126,14 +124,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
     const url = blank ? "/" : `/?${cardQuery({ designId, to, from, message }, false)}`;
     window.history.replaceState(null, "", url);
   }, [designId, to, from, message]);
-
-  // ----- Desktop: shrink the sticky card after scrolling a little.
-  useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 60);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -251,7 +241,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
       {toast && <p className="copied">{toast}</p>}
 
       {/* ---------- The card and its message (left column on desktop) ---------- */}
-      <aside className={`composer ${compact ? "compact" : ""}`}>
+      <aside className="composer">
         <div className="step-header only-mobile">
           {step === "write" && (
             <>
