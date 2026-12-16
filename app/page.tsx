@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { getFavoriteIds, getSentCard } from "@/lib/data";
-import { getDesign, imageUrl } from "@/lib/designs";
+import { getDesign, imageUrl, storeDate } from "@/lib/designs";
 import CardDesigner from "@/components/CardDesigner";
 import CardViewer from "@/components/CardViewer";
 
@@ -49,6 +49,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       editing={editing ? { id: editing.id, handwritingUrl: editing.handwritingUrl } : undefined}
       signedIn={Boolean(userId)}
       accountFavorites={userId ? await getFavoriteIds(userId) : null}
+      // ?today=YYYY-MM-DD previews another day's aisle, on your computer only.
+      today={process.env.NODE_ENV !== "production" && /^\d{4}-\d{2}-\d{2}$/.test(param(sp.today)) ? param(sp.today) : storeDate()}
     />
   );
 }

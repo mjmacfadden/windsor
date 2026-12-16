@@ -157,3 +157,77 @@ export function imageUrl(design: Design | undefined): string {
 export function thumbUrl(design: Design): string {
   return `/img/thumbs/${design.file}.jpg`;
 }
+
+// ---------------------------------------------------------------------------
+// Aisle order: the grid is laid out like the card aisle at a drug store.
+//  1. Holidays coming up soon, at the front (soonest holiday first).
+//  2. The everyday sections, in this order: birthday, thank you,
+//     congratulations, graduation, just because, sympathy. Graduation moves up
+//     to the front during graduation season.
+//  3. Holidays that are out of season, at the back (next one first).
+// Inside each section the newest designs come first.
+
+// First night of Hanukkah, which moves around with the Hebrew calendar.
+const HANUKKAH_START: Record<number, string> = {
+  2025: "12-14", 2026: "12-04", 2027: "12-24", 2028: "12-12", 2029: "12-01", 2030: "12-20",
+};
+
+// Thanksgiving (US): the fourth Thursday of November.
+function thanksgiving(year: number): Date {
+  const first = new Date(Date.UTC(year, 10, 1)).getUTCDay(); // 0 = Sunday
+  return new Date(Date.UTC(year, 10, 1 + ((4 - first + 7) % 7) + 21));
+}
+
+const day = (year: number, monthDay: string) => new Date(`${year}-${monthDay}T00:00:00Z`);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// When each seasonal section is on the shelves in a given year: from `start`
+// through `end`, the day it's for.
+function seasons(year: number): { id: string; start: Date; end: Date }[] {
+  const hanukkah = HANUKKAH_START[year] ? day(year, HANUKKAH_START[year]) : day(year, "12-10");
+  const turkeyDay = thanksgiving(year);
+  return [
+    { id: "graduation", start: day(year, "04-15"), end: day(year, "06-30") },
+    { id: "halloween", start: day(year, "09-15"), end: day(year, "10-31") },
+    { id: "thanksgiving", start: day(year, "11-01"), end: turkeyDay },
+    { id: "hanukkah", start: new Date(hanukkah.getTime() - 30 * DAY_MS), end: new Date(hanukkah.getTime() + 7 * DAY_MS) },
+    { id: "christmas", start: day(year, "11-01"), end: day(year, "12-25") },
+  ];
+}
+
+const EVERYDAY = ["birthday", "birthday_boy", "birthday_girl", "thank_you", "congratulations", "graduation", "just_because", "sympathy"];
+
+// `today` is "YYYY-MM-DD". Returns the designs in aisle order.
+export function aisleOrder(list: Design[], today: string): Design[] {
+  let now = new Date(`${today}T00:00:00Z`);
+  if (Number.isNaN(+now)) now = new Date(`${storeDate()}T00:00:00Z`); // a bad date: use today
+  const year = now.getUTCFullYear();
+  // This year's and next year's seasons, so late December can look ahead.
+  const all = [...seasons(year), ...seasons(year + 1)];
+
+  // For each seasonal section: in season now? and when is its next day?
+  const rank = new Map<string, number>();
+  const upcoming = (id: string) => all.filter((s) => s.id === id && s.end >= now).sort((a, b) => +a.end - +b.end)[0];
+  const seasonal = [...new Set(all.map((s) => s.id))].map((id) => {
+    const next = upcoming(id);
+    return { id, inSeason: next.start <= now, end: next.end };
+  });
+  const front = seasonal.filter((s) => s.inSeason).sort((a, b) => +a.end - +b.end);
+  const back = seasonal.filter((s) => !s.inSeason && s.id !== "graduation").sort((a, b) => +a.end - +b.end);
+  const order = [
+    ...front.map((s) => s.id),
+    ...EVERYDAY.filter((id) => !front.some((s) => s.id === id)),
+    ...back.map((s) => s.id),
+  ];
+  order.forEach((id, i) => rank.set(id, i));
+  // A birthday design for boys or girls stays in the birthday section.
+  for (const sub of ["birthday_boy", "birthday_girl"]) rank.set(sub, rank.get("birthday")!);
+
+  const section = (d: Design) => Math.min(...d.categories.map((c) => rank.get(c) ?? order.length));
+  return [...list].sort((a, b) => section(a) - section(b) || Number(b.id) - Number(a.id));
+}
+
+// Today's date where most visitors are (US Central), as "YYYY-MM-DD".
+export function storeDate(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(date);
+}
