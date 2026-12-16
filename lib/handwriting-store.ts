@@ -29,7 +29,7 @@ export function checkHandwritingPng(bytes: Buffer): void {
 
 // Stores the image under the card's id and returns the address to show it from.
 export async function storeHandwriting(cardId: string, bytes: Buffer): Promise<string> {
-  const name = `${cardId}.png`;
+  const name = `${cardId}-${Date.now().toString(36)}.png`; // a new name for every version of a card's note
   if (blobConfigured()) {
     const blob = await put(`handwriting/${name}`, bytes, {
       access: "public",

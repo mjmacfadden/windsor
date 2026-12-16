@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
-import HandwritingCapture from "./HandwritingCapture";
+import HandwritingCapture, { type HandwritingCaptureHandle } from "./HandwritingCapture";
 import {
   designs,
   getDesign,
@@ -26,7 +26,7 @@ import {
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
 import { copyText } from "@/lib/clipboard";
-import { importFavorites, saveCard, saveHandwrittenCard, setFavorite } from "@/app/actions";
+import { importFavorites, saveCard, saveHandwrittenCard, setFavorite, updateSentCard } from "@/app/actions";
 
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
@@ -61,11 +61,14 @@ type Step = "pick" | "write" | "send";
 type Props = {
   initial: { designId?: string; to: string; from: string; message: string };
   signedIn: boolean;
+  // Set when changing a card you already sent (Edit in My cards): Share becomes
+  // "Save changes" and updates that card, so its link shows the new version.
+  editing?: { id: string; handwritingUrl: string | null };
   // The signed-in user's favorites from the database; null when signed out.
   accountFavorites: string[] | null;
 };
 
-export default function CardDesigner({ initial, signedIn, accountFavorites }: Props) {
+export default function CardDesigner({ initial, signedIn, accountFavorites, editing }: Props) {
   const [designId, setDesignId] = useState(getDesign(initial.designId)?.id);
   const [to, setTo] = useState(initial.to);
   const [from, setFrom] = useState(initial.from);
@@ -73,10 +76,17 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const [flipped, setFlipped] = useState(false);
   // The note is typed, or handwritten (signed-in users): a photo of a note on
   // paper, cleaned up into a card-sized image. One or the other, never both.
-  const [noteMode, setNoteMode] = useState<"type" | "hand">("type");
-  const [handwriting, setHandwriting] = useState<string | null>(null);
+  const [noteMode, setNoteMode] = useState<"type" | "hand">(editing?.handwritingUrl ? "hand" : "type");
+  // A data: URL for a note made here, or the stored note's address when editing.
+  const [handwriting, setHandwriting] = useState<string | null>(editing?.handwritingUrl ?? null);
   const [captureOpen, setCaptureOpen] = useState(false);
-  const [captureUsed, setCaptureUsed] = useState(false); // keep it mounted once opened, so "Change note" picks up where you left off
+  const captureRef = useRef<HandwritingCaptureHandle>(null);
+
+  // Open the handwriting panel, starting the camera unless there's a photo to adjust.
+  function openCapture() {
+    setCaptureOpen(true);
+    captureRef.current?.openCamera();
+  }
   // Phone steps. A link that already names a design opens on "write".
   const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
 
@@ -95,8 +105,12 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const favorites = signedIn ? savedFavorites : localFavorites;
   const [toast, setToast] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
-  // Remembers the last card saved, so pressing Share twice doesn't save it twice.
-  const lastSaved = useRef<{ key: string; url: string } | null>(null);
+  // The card in My cards that this one is saved as (signed-in users).
+  // key: what it held when last saved; shared: its link has been handed out.
+  // A card opened with Edit starts out saved and shared.
+  const saved = useRef<{ id: string; key: string; shared: boolean } | null>(
+    editing ? { id: editing.id, key: "", shared: true } : null,
+  );
 
   const design = getDesign(designId);
 
@@ -126,11 +140,13 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   }
 
   // ----- Keep the address bar in step with the card, like the original site did.
+  // (When editing a sent card the address stays /?edit=<id>.)
   useEffect(() => {
+    if (editing) return;
     const blank = !designId && !to && !from && !message;
     const url = blank ? "/" : `/?${cardQuery({ designId, to, from, message }, false)}`;
     window.history.replaceState(null, "", url);
-  }, [designId, to, from, message]);
+  }, [designId, to, from, message, editing]);
 
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -157,33 +173,68 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
     setTimeout(() => setToast(null), 1500);
   }
 
+  // ----- Saving to My cards (signed-in users) -----
+  // Makes sure the card as it is now is saved, and returns its id, or null if it
+  // couldn't be. Saving again updates the same card, until its link has been
+  // shared: after that, changes become a new card, so a card someone already
+  // has never changes under them. (Unless you opened it with Edit to change it.)
+  async function saveToMyCards(): Promise<string | null> {
+    if (!designId) {
+      showToast("PICK A CARD FIRST");
+      return null;
+    }
+    const handwritten = noteMode === "hand";
+    if (handwritten && !handwriting) {
+      showToast("ADD YOUR NOTE FIRST");
+      return null;
+    }
+    const key = handwritten ? JSON.stringify([designId, handwriting]) : JSON.stringify([designId, to, from, message]);
+    const current = saved.current;
+    if (current && current.key === key) return current.id;
+
+    setSharing(true);
+    try {
+      if (current && (!current.shared || editing?.id === current.id)) {
+        await updateSentCard(current.id, {
+          designId,
+          to,
+          from,
+          message,
+          note: handwritten ? "hand" : "typed",
+          // Only a newly made note is sent; otherwise the stored one is kept.
+          image: handwritten && handwriting?.startsWith("data:") ? handwriting : undefined,
+        });
+        saved.current = { ...current, key };
+      } else {
+        const id = handwritten
+          ? await saveHandwrittenCard(designId, handwriting!)
+          : await saveCard({ designId, to, from, message });
+        saved.current = { id, key, shared: false };
+      }
+      return saved.current.id;
+    } catch {
+      showToast("COULDN'T SAVE");
+      return null;
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function save() {
+    if (await saveToMyCards()) showToast(editing ? "CHANGES SAVED" : "SAVED TO MY CARDS");
+  }
+
   // ----- Share: signed-in users get a short saved link; everyone else the long one.
   async function share() {
     let url: string;
-    const handwritten = noteMode === "hand";
-    if (handwritten && (!signedIn || !handwriting)) {
-      showToast(signedIn ? "ADD YOUR NOTE FIRST" : "SIGN IN FIRST");
+    if (signedIn) {
+      const id = await saveToMyCards();
+      if (!id) return;
+      saved.current = { ...saved.current!, shared: true };
+      url = `${window.location.origin}/c/${id}`;
+    } else if (noteMode === "hand") {
+      showToast("SIGN IN FIRST");
       return;
-    }
-    if (signedIn && designId) {
-      const key = handwritten ? JSON.stringify([designId, handwriting]) : JSON.stringify([designId, to, from, message]);
-      if (lastSaved.current?.key === key) {
-        url = lastSaved.current.url;
-      } else {
-        setSharing(true);
-        try {
-          const id = handwritten
-            ? await saveHandwrittenCard(designId, handwriting!)
-            : await saveCard({ designId, to, from, message });
-          url = `${window.location.origin}/c/${id}`;
-          lastSaved.current = { key, url };
-        } catch {
-          showToast("COULDN'T SAVE");
-          return;
-        } finally {
-          setSharing(false);
-        }
-      }
     } else {
       url = `${window.location.origin}/?${cardQuery({ designId, to, from, message }, true)}`;
     }
@@ -253,6 +304,17 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   return (
     <main className="designer" data-step={step}>
       {toast && <p className="copied">{toast}</p>}
+      {editing && (
+        <div className="editing-banner">
+          <span>
+            <i className="bi bi-pencil" /> Editing a card you sent. Saving updates the link you already shared.
+          </span>
+          <span className="editing-links">
+            <a href={`/c/${editing.id}`} target="_blank" rel="noreferrer">View card</a>
+            <Link href="/account">Done</Link>
+          </span>
+        </div>
+      )}
 
       {/* ---------- The card and its message (left column on desktop) ---------- */}
       <aside className="composer">
@@ -302,9 +364,10 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
               onClick={() => {
                 setNoteMode("hand");
                 if (handwriting) setFlipped(true);
+                if (signedIn) openCapture(); // straight to the camera, or to the note to change it
               }}
             >
-              <i className="bi bi-pen" /> Write by hand
+              <i className="bi bi-pen" /> {handwriting && signedIn ? "Change note" : "Write by hand"}
             </button>
           </div>
 
@@ -319,43 +382,23 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
               Write a note on paper and we&apos;ll put it on the card in your own handwriting.{" "}
               <Link href="/signin" className="text-muted">Sign in</Link> (it&apos;s free) to add one.
             </p>
-          ) : handwriting ? (
-            <div className="d-flex gap-2">
-              <button type="button" className="btn btn-outline-secondary btn-sm flex-fill" onClick={() => setCaptureOpen(true)}>
-                <i className="bi bi-pencil" /> Change note
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm"
-                onClick={() => {
-                  setHandwriting(null);
-                  setFlipped(false);
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-outline-secondary w-100 hand-add"
-              onClick={() => {
-                setCaptureUsed(true);
-                setCaptureOpen(true);
-              }}
-            >
-              <i className="bi bi-camera" /> Add your handwritten note
-            </button>
-          )}
+          ) : null}
           <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
             Preview <i className="bi bi-arrow-right" />
           </button>
         </form>
 
         <div className="send-actions">
-          <button type="button" className="btn btn-secondary w-100" onClick={share} disabled={sharing}>
-            {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
-          </button>
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-secondary flex-fill" onClick={share} disabled={sharing}>
+              {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
+            </button>
+            {signedIn && (
+              <button type="button" className="btn btn-outline-secondary flex-fill" onClick={save} disabled={sharing}>
+                {editing ? "Save changes" : "Save"} <i className="bi bi-bookmark" />
+              </button>
+            )}
+          </div>
           {!signedIn && (
             <p className="small text-muted my-0">
               <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
@@ -367,10 +410,14 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
         </div>
       </aside>
 
-      {captureUsed && (
+      {signedIn && (
         <HandwritingCapture
+          ref={captureRef}
           open={captureOpen}
-          onClose={() => setCaptureOpen(false)}
+          onClose={() => {
+            setCaptureOpen(false);
+            if (!handwriting) setNoteMode("type"); // closed without a note: back to typing
+          }}
           onUse={(png) => {
             setHandwriting(png);
             setCaptureOpen(false);

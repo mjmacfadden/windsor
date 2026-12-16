@@ -2,7 +2,7 @@
 // (/?to=…&from=…&message=…&imageId=…&hide=true) that people shared from the old site.
 import type { Metadata } from "next";
 import { auth } from "@/auth";
-import { getFavoriteIds } from "@/lib/data";
+import { getFavoriteIds, getSentCard } from "@/lib/data";
 import { getDesign, imageUrl } from "@/lib/designs";
 import CardDesigner from "@/components/CardDesigner";
 import CardViewer from "@/components/CardViewer";
@@ -32,9 +32,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const session = await auth();
   const userId = session?.user?.id;
+
+  // /?edit=<id> from My cards: reopen one of your own sent cards to change it.
+  const editId = param(sp.edit);
+  const sent = editId && userId ? await getSentCard(editId) : undefined;
+  const editing = sent && sent.userId === userId ? sent : undefined;
+
   return (
     <CardDesigner
-      initial={card}
+      key={editing?.id ?? "new"}
+      initial={
+        editing
+          ? { designId: editing.designId, to: editing.toName, from: editing.fromName, message: editing.message }
+          : card
+      }
+      editing={editing ? { id: editing.id, handwritingUrl: editing.handwritingUrl } : undefined}
       signedIn={Boolean(userId)}
       accountFavorites={userId ? await getFavoriteIds(userId) : null}
     />
