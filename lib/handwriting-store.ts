@@ -1,6 +1,7 @@
 // Where handwritten-note images live.
-// - On Vercel: Vercel Blob (connect a Blob store to the project, which adds the
-//   BLOB_READ_WRITE_TOKEN environment variable).
+// - On Vercel: Vercel Blob. Connecting the Blob store to the project adds
+//   BLOB_STORE_ID; Vercel then vouches for the site automatically (OIDC), so no
+//   long-lived token is stored. A BLOB_READ_WRITE_TOKEN works too.
 // - On your computer without that token: the .handwriting-dev folder, served by
 //   app/dev-handwriting/[name]/route.ts. Nothing is uploaded anywhere.
 import "server-only";
@@ -13,7 +14,7 @@ export const HANDWRITING_HEIGHT = 1250;
 export const HANDWRITING_MAX_BYTES = 3 * 1024 * 1024;
 
 export const LOCAL_DIR = path.join(process.cwd(), ".handwriting-dev");
-const blobConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const blobConfigured = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 // Checks that the bytes are a PNG of exactly the card's size, so nothing else can
 // be stored through this (PNG header: 8-byte signature, then width/height at 16–24).
@@ -39,7 +40,7 @@ export async function storeHandwriting(cardId: string, bytes: Buffer): Promise<s
     return blob.url;
   }
   if (process.env.NODE_ENV === "production") {
-    throw new Error("Handwriting storage isn't set up yet (no BLOB_READ_WRITE_TOKEN).");
+    throw new Error("Handwriting storage isn't set up yet (connect a Blob store to the project).");
   }
   await mkdir(LOCAL_DIR, { recursive: true });
   await writeFile(path.join(LOCAL_DIR, name), bytes);
