@@ -138,6 +138,22 @@ export function renderHandwriting(prep: Prepared, opts: RenderOptions): HTMLCanv
   }
   if (maxX < 0) return null; // no writing found
 
+  // Thin the strokes a little, like a fine pen: each pixel is no more solid than
+  // the average of its four neighbors, which shaves about half a pixel off every
+  // edge while keeping the outline smooth.
+  const thin = new Float32Array(alpha.length);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const i = y * w + x;
+      if (alpha[i] === 0) continue;
+      const n =
+        ((x > 0 ? alpha[i - 1] : 0) + (x < w - 1 ? alpha[i + 1] : 0) +
+          (y > 0 ? alpha[i - w] : 0) + (y < h - 1 ? alpha[i + w] : 0)) / 4;
+      thin[i] = Math.min(alpha[i], n);
+    }
+  }
+  alpha.set(thin);
+
   // Trim to the writing, with a little margin.
   const pad = Math.round(0.03 * Math.max(maxX - minX, maxY - minY)) + 8;
   const x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad);
@@ -158,7 +174,7 @@ export function renderHandwriting(prep: Prepared, opts: RenderOptions): HTMLCanv
       img.data[o] = r;
       img.data[o + 1] = g;
       img.data[o + 2] = b;
-      img.data[o + 3] = Math.min(255, Math.round(a * 280)); // a touch bolder, like wet ink
+      img.data[o + 3] = Math.round(a * 255);
     }
   }
   ctx.putImageData(img, 0, 0);
