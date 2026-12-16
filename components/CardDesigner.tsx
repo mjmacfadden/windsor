@@ -105,8 +105,12 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
   const favorites = signedIn ? savedFavorites : localFavorites;
   const [toast, setToast] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
-  // Remembers the last card saved, so pressing Share twice doesn't save it twice.
-  const lastSaved = useRef<{ key: string; url: string } | null>(null);
+  // The card in My cards that this one is saved as (signed-in users).
+  // key: what it held when last saved; shared: its link has been handed out.
+  // A card opened with Edit starts out saved and shared.
+  const saved = useRef<{ id: string; key: string; shared: boolean } | null>(
+    editing ? { id: editing.id, key: "", shared: true } : null,
+  );
 
   const design = getDesign(designId);
 
@@ -169,59 +173,68 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
     setTimeout(() => setToast(null), 1500);
   }
 
-  // ----- Share: signed-in users get a short saved link; everyone else the long one.
-  // ----- Editing a sent card: save over it; the link stays the same.
-  async function saveChanges() {
-    if (!editing || !designId) return;
-    if (noteMode === "hand" && !handwriting) {
-      showToast("ADD YOUR NOTE FIRST");
-      return;
+  // ----- Saving to My cards (signed-in users) -----
+  // Makes sure the card as it is now is saved, and returns its id, or null if it
+  // couldn't be. Saving again updates the same card, until its link has been
+  // shared: after that, changes become a new card, so a card someone already
+  // has never changes under them. (Unless you opened it with Edit to change it.)
+  async function saveToMyCards(): Promise<string | null> {
+    if (!designId) {
+      showToast("PICK A CARD FIRST");
+      return null;
     }
+    const handwritten = noteMode === "hand";
+    if (handwritten && !handwriting) {
+      showToast("ADD YOUR NOTE FIRST");
+      return null;
+    }
+    const key = handwritten ? JSON.stringify([designId, handwriting]) : JSON.stringify([designId, to, from, message]);
+    const current = saved.current;
+    if (current && current.key === key) return current.id;
+
     setSharing(true);
     try {
-      await updateSentCard(editing.id, {
-        designId,
-        to,
-        from,
-        message,
-        note: noteMode === "hand" ? "hand" : "typed",
-        // Only a newly made note is sent; otherwise the stored one is kept.
-        image: noteMode === "hand" && handwriting?.startsWith("data:") ? handwriting : undefined,
-      });
-      showToast("CHANGES SAVED");
+      if (current && (!current.shared || editing?.id === current.id)) {
+        await updateSentCard(current.id, {
+          designId,
+          to,
+          from,
+          message,
+          note: handwritten ? "hand" : "typed",
+          // Only a newly made note is sent; otherwise the stored one is kept.
+          image: handwritten && handwriting?.startsWith("data:") ? handwriting : undefined,
+        });
+        saved.current = { ...current, key };
+      } else {
+        const id = handwritten
+          ? await saveHandwrittenCard(designId, handwriting!)
+          : await saveCard({ designId, to, from, message });
+        saved.current = { id, key, shared: false };
+      }
+      return saved.current.id;
     } catch {
       showToast("COULDN'T SAVE");
+      return null;
     } finally {
       setSharing(false);
     }
   }
 
+  async function save() {
+    if (await saveToMyCards()) showToast(editing ? "CHANGES SAVED" : "SAVED TO MY CARDS");
+  }
+
+  // ----- Share: signed-in users get a short saved link; everyone else the long one.
   async function share() {
     let url: string;
-    const handwritten = noteMode === "hand";
-    if (handwritten && (!signedIn || !handwriting)) {
-      showToast(signedIn ? "ADD YOUR NOTE FIRST" : "SIGN IN FIRST");
+    if (signedIn) {
+      const id = await saveToMyCards();
+      if (!id) return;
+      saved.current = { ...saved.current!, shared: true };
+      url = `${window.location.origin}/c/${id}`;
+    } else if (noteMode === "hand") {
+      showToast("SIGN IN FIRST");
       return;
-    }
-    if (signedIn && designId) {
-      const key = handwritten ? JSON.stringify([designId, handwriting]) : JSON.stringify([designId, to, from, message]);
-      if (lastSaved.current?.key === key) {
-        url = lastSaved.current.url;
-      } else {
-        setSharing(true);
-        try {
-          const id = handwritten
-            ? await saveHandwrittenCard(designId, handwriting!)
-            : await saveCard({ designId, to, from, message });
-          url = `${window.location.origin}/c/${id}`;
-          lastSaved.current = { key, url };
-        } catch {
-          showToast("COULDN'T SAVE");
-          return;
-        } finally {
-          setSharing(false);
-        }
-      }
     } else {
       url = `${window.location.origin}/?${cardQuery({ designId, to, from, message }, true)}`;
     }
@@ -350,14 +363,11 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               aria-pressed={noteMode === "hand"}
               onClick={() => {
                 setNoteMode("hand");
-                if (handwriting) {
-                  setFlipped(true);
-                } else if (signedIn) {
-                  openCapture(); // straight to the camera; there's nothing else to do here first
-                }
+                if (handwriting) setFlipped(true);
+                if (signedIn) openCapture(); // straight to the camera, or to the note to change it
               }}
             >
-              <i className="bi bi-pen" /> Write by hand
+              <i className="bi bi-pen" /> {handwriting && signedIn ? "Change note" : "Write by hand"}
             </button>
           </div>
 
@@ -372,27 +382,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               Write a note on paper and we&apos;ll put it on the card in your own handwriting.{" "}
               <Link href="/signin" className="text-muted">Sign in</Link> (it&apos;s free) to add one.
             </p>
-          ) : handwriting ? (
-            <div className="d-flex gap-2">
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm flex-fill"
-                onClick={openCapture}
-              >
-                <i className="bi bi-pencil" /> Change note
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm"
-                onClick={() => {
-                  setHandwriting(null);
-                  setFlipped(false);
-                  setNoteMode("type");
-                }}
-              >
-                Remove
-              </button>
-            </div>
           ) : null}
           <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
             Preview <i className="bi bi-arrow-right" />
@@ -400,9 +389,16 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
         </form>
 
         <div className="send-actions">
-          <button type="button" className="btn btn-secondary w-100" onClick={editing ? saveChanges : share} disabled={sharing}>
-            {sharing ? "Saving…" : editing ? "Save changes" : "Share"} <i className={editing ? "bi bi-check2" : "bi bi-send"} />
-          </button>
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-secondary flex-fill" onClick={share} disabled={sharing}>
+              {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
+            </button>
+            {signedIn && (
+              <button type="button" className="btn btn-outline-secondary flex-fill" onClick={save} disabled={sharing}>
+                {editing ? "Save changes" : "Save"} <i className="bi bi-bookmark" />
+              </button>
+            )}
+          </div>
           {!signedIn && (
             <p className="small text-muted my-0">
               <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
