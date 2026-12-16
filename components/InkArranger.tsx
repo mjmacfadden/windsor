@@ -147,17 +147,6 @@ export default function InkArranger({ src, view, onChange }: Props) {
           value={Math.round(view.rotate)}
           onChange={(e) => onChange({ ...view, rotate: Number(e.target.value) })}
         />
-        <div className="d-flex gap-2 justify-content-center mt-1">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onChange({ ...view, rotate: wrapAngle(view.rotate - 90) })}>
-            <i className="bi bi-arrow-counterclockwise" /> 90°
-          </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onChange({ ...view, rotate: wrapAngle(view.rotate + 90) })}>
-            <i className="bi bi-arrow-clockwise" /> 90°
-          </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onChange(DEFAULT_VIEW)}>
-            Reset
-          </button>
-        </div>
       </div>
     </>
   );
