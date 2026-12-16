@@ -2,21 +2,38 @@
 // The card maker: pick a design, write a note, share it.
 // A Client Component ("use client") because it reacts to typing and clicks in the browser.
 // It is first rendered on the server with the initial props, then "hydrated" in the browser.
+//
+// Layout (styles in app/globals.css, under "CARD MAKER"):
+// - Desktop: the card and message form sit in a left column that stays in view
+//   ("sticky") and shrinks once you scroll; the designs fill the right side.
+// - Phone: three steps, one screen each: pick a card, write it, send it.
+//   `step` decides which parts show; on desktop everything shows at once.
 
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
 import {
-  categories,
   designs,
   getDesign,
   imageUrl,
+  matchesOccasion,
+  occasions,
+  searchText,
+  styles,
   thumbUrl,
   PRINTFUL_HOME,
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
 import { copyText } from "@/lib/clipboard";
 import { importFavorites, saveCard, setFavorite } from "@/app/actions";
+
+// How many designs to show at first, and how many more each time you near the end.
+const PAGE_SIZE = 48;
+
+// Newest designs first, each with the words a search can match.
+const catalog = [...designs]
+  .sort((a, b) => Number(b.id) - Number(a.id))
+  .map((d) => ({ design: d, text: searchText(d) }));
 
 // Favorites for signed-out visitors live in localStorage, under the same key the
 // old site used, so people keep the stars they already set.
@@ -38,6 +55,8 @@ function writeLocalFavorites(ids: string[] | null) {
   localListeners.forEach((l) => l());
 }
 
+type Step = "pick" | "write" | "send";
+
 type Props = {
   initial: { designId?: string; to: string; from: string; message: string };
   signedIn: boolean;
@@ -51,8 +70,16 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
   const [from, setFrom] = useState(initial.from);
   const [message, setMessage] = useState(initial.message);
   const [flipped, setFlipped] = useState(false);
-  const [filter, setFilter] = useState<string | null>(null);
-  const [birthdayMenuOpen, setBirthdayMenuOpen] = useState(false);
+  // Phone steps. A link that already names a design opens on "write".
+  const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
+  // Desktop: shrink the card once the page has scrolled.
+  const [compact, setCompact] = useState(false);
+
+  // Browsing: an occasion (or "favorites"), a style, and search words.
+  const [occasion, setOccasion] = useState<string | null>(null);
+  const [style, setStyle] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
   const [savedFavorites, setSavedFavorites] = useState<string[]>(accountFavorites ?? []);
   const localRaw = useSyncExternalStore(
     subscribeLocal,
@@ -100,6 +127,14 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
     window.history.replaceState(null, "", url);
   }, [designId, to, from, message]);
 
+  // ----- Desktop: shrink the sticky card after scrolling a little.
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setter(e.target.value);
@@ -107,10 +142,17 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
     };
   }
 
+  // Picking a design no longer jumps to the top: on desktop the card is
+  // already in view, and on a phone the bar at the bottom takes you on.
   function chooseDesign(id: string) {
     setDesignId(id);
     setFlipped(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goTo(next: Step) {
+    setStep(next);
+    if (next === "send") setFlipped(false); // preview the front first, as the recipient will
+    window.scrollTo({ top: 0 });
   }
 
   function showToast(text: string) {
@@ -156,136 +198,200 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
     }
   }
 
-  // ----- Which thumbnails to show
-  const shown = useMemo(() => {
-    const list =
-      filter === "favorites"
-        ? designs.filter((d) => favorites.includes(d.id))
-        : designs.filter((d) => !filter || d.categories.includes(filter));
-    return [...list].sort((a, b) => a.categories[0].localeCompare(b.categories[0]));
-  }, [filter, favorites]);
+  // ----- Which designs match the filters and search
+  const matching = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return catalog
+      .filter(({ design: d, text }) => {
+        if (occasion === "favorites" ? !favorites.includes(d.id) : occasion && !matchesOccasion(d, occasion)) return false;
+        if (style && !d.tags.includes(style)) return false;
+        return words.every((w) => text.includes(w));
+      })
+      .map(({ design: d }) => d);
+  }, [occasion, style, query, favorites]);
 
-  // Clicking the active filter again clears it, as before.
-  function pickFilter(id: string) {
-    setBirthdayMenuOpen(false);
-    setFilter((current) => (current === id ? null : id));
+  // Show the first PAGE_SIZE, then more as you scroll. The count resets whenever
+  // the filters change; keying it to them avoids a reset effect.
+  const filterKey = `${occasion}|${style}|${query}`;
+  const [page, setPage] = useState({ key: filterKey, count: PAGE_SIZE });
+  const count = page.key === filterKey ? page.count : PAGE_SIZE;
+  const shown = matching.slice(0, count);
+  const hasMore = matching.length > count;
+
+  // A marker after the last thumbnail: when it scrolls into view, show more.
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const marker = moreRef.current;
+    if (!marker || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) setPage({ key: filterKey, count: count + PAGE_SIZE });
+      },
+      { rootMargin: "600px" }, // start loading a bit before the end
+    );
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [hasMore, filterKey, count]);
+
+  // Clicking the active filter again clears it.
+  function pickOccasion(id: string) {
+    setOccasion((current) => (current === id ? null : id));
   }
+  function pickStyle(id: string) {
+    setStyle((current) => (current === id ? null : id));
+  }
+  // The open group (Birthday, Holidays…) shows its subs in a row of their own.
+  const openGroup = occasions.find((o) => o.sub && (o.id === occasion || o.sub.some((s) => s.id === occasion)));
 
-  const btn = (active: boolean) =>
-    `btn btn-sm ${active ? "btn-secondary" : "btn-outline-secondary"}`;
+  const chip = (active: boolean) =>
+    `btn btn-sm rounded-pill chip ${active ? "btn-secondary" : "btn-outline-secondary"}`;
 
   return (
-    <main className="container py-3">
+    <main className="designer" data-step={step}>
       {toast && <p className="copied">{toast}</p>}
-      <div className="row">
-        <div className="col-md-6">
-          <FlipCard
-            imageSrc={imageUrl(design)}
-            to={to}
-            from={from}
-            message={message}
-            flipped={flipped}
-            onFlip={() => setFlipped((f) => !f)}
-          />
+
+      {/* ---------- The card and its message (left column on desktop) ---------- */}
+      <aside className={`composer ${compact ? "compact" : ""}`}>
+        <div className="step-header only-mobile">
+          {step === "write" && (
+            <>
+              <button type="button" className="btn btn-link btn-sm back" onClick={() => goTo("pick")}>
+                <i className="bi bi-chevron-left" /> Change card
+              </button>
+              <span>Write your card</span>
+            </>
+          )}
+          {step === "send" && (
+            <>
+              <button type="button" className="btn btn-link btn-sm back" onClick={() => goTo("write")}>
+                <i className="bi bi-chevron-left" /> Edit message
+              </button>
+              <span>Ready to send</span>
+            </>
+          )}
         </div>
 
-        <div className="col-md-6 input_form">
-          <form className="card mb-3" style={{ border: "none" }} onSubmit={(e) => e.preventDefault()}>
-            <div className="mb-3">
-              <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
-            </div>
-            <div className="mb-3">
-              <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
-            </div>
-            <div className="mb-3">
-              <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
-            </div>
-            <button type="button" className="btn btn-secondary" onClick={share} disabled={sharing}>
-              {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
-            </button>
-            {!signedIn && (
-              <p className="small text-muted mt-2 mb-0">
-                <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
-              </p>
-            )}
-          </form>
+        <FlipCard
+          imageSrc={imageUrl(design)}
+          to={to}
+          from={from}
+          message={message}
+          flipped={flipped}
+          onFlip={() => setFlipped((f) => !f)}
+        />
 
-          <a href={design?.printfulUrl ?? PRINTFUL_HOME} target="_blank" rel="noreferrer" id="printful">
-            <span className="btn btn-outline-secondary" id="printful_button">
-              <i className="bi bi-cart" /> buy a paper copy
-            </span>
-          </a>
+        <form className="fields" onSubmit={(e) => e.preventDefault()}>
+          <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
+          <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
+          <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
+          <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
+            Preview <i className="bi bi-arrow-right" />
+          </button>
+        </form>
 
-          <div className="filters">
-            <p className="arrow">
-              categories{" "}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/arrow_down.png" className="arrow mb-3" style={{ top: 10 }} alt="" />
+        <div className="send-actions">
+          <button type="button" className="btn btn-secondary w-100" onClick={share} disabled={sharing}>
+            {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
+          </button>
+          {!signedIn && (
+            <p className="small text-muted mt-2 mb-2">
+              <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
             </p>
-            <button className={btn(filter === "favorites")} onClick={() => pickFilter("favorites")}>
-              Favorites
-            </button>{" "}
-            {categories.map((c) => (
-              <Fragment key={c.id}>
-              {c.sub ? (
-                <div className="btn-group" style={{ position: "relative" }}>
-                  <button className={btn(filter?.startsWith(c.id) ?? false)} onClick={() => pickFilter(c.id)}>
-                    {c.label}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${btn(filter?.startsWith(c.id) ?? false)} dropdown-toggle dropdown-toggle-split`}
-                    aria-expanded={birthdayMenuOpen}
-                    onClick={() => setBirthdayMenuOpen((o) => !o)}
-                  >
-                    <span className="visually-hidden">More {c.label} options</span>
-                  </button>
-                  {birthdayMenuOpen && (
-                    <ul className="dropdown-menu" style={{ top: "100%", left: 0 }}>
-                      {c.sub.map((s) => (
-                        <li key={s.id} className={`dropdown-item ${filter === s.id ? "active" : ""}`} onClick={() => pickFilter(s.id)}>
-                          {s.label}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ) : (
-                <button className={btn(filter === c.id)} onClick={() => pickFilter(c.id)}>
-                  {c.label}
-                </button>
-              )}{" "}
-              </Fragment>
-            ))}
-          </div>
+          )}
+          <a href={design?.printfulUrl ?? PRINTFUL_HOME} target="_blank" rel="noreferrer" className="btn btn-outline-secondary w-100 paper-copy">
+            <i className="bi bi-cart" /> buy a paper copy
+          </a>
         </div>
-      </div>
+      </aside>
 
-      <div className="row">
-        <div className="col">
-          <div className="pt-4" id="card_images">
-            {filter === "favorites" && shown.length === 0 && (
-              <p className="text-muted small">Tap the star on a design to add it to your favorites.</p>
-            )}
-            {shown.map((d) => (
-              <div className="image-container" key={d.id}>
-                <button type="button" className="thumb-button" onClick={() => chooseDesign(d.id)} aria-label={`Use design: ${d.name}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={thumbUrl(d)} alt={d.name} className={`thumb img-thumbnail ${d.id === designId ? "selected" : ""}`} />
+      {/* ---------- Browsing the designs (right side on desktop) ---------- */}
+      <section className="browser" aria-label="Card designs">
+        <div className="browse-tools">
+          <h1 className="pick-title only-mobile">Pick a card</h1>
+          <div className="search">
+            <i className="bi bi-search" aria-hidden="true" />
+            <input
+              type="search"
+              className="form-control"
+              placeholder="Search cards: corgi, pirate, flowers"
+              aria-label="Search cards"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="chip-row" role="group" aria-label="Occasion">
+            {occasions.map((o) => (
+              <button key={o.id} type="button" className={chip(occasion === o.id || openGroup?.id === o.id)} onClick={() => pickOccasion(o.id)}>
+                {o.label}
+              </button>
+            ))}
+            <button type="button" className={chip(occasion === "favorites")} onClick={() => pickOccasion("favorites")}>
+              <i className="bi bi-star" /> Favorites
+            </button>
+          </div>
+          {openGroup?.sub && (
+            <div className="chip-row sub" role="group" aria-label={`${openGroup.label} options`}>
+              <button type="button" className={chip(occasion === openGroup.id)} onClick={() => setOccasion(openGroup.id)}>
+                All {openGroup.label.toLowerCase()}
+              </button>
+              {openGroup.sub.map((s) => (
+                <button key={s.id} type="button" className={chip(occasion === s.id)} onClick={() => setOccasion(s.id)}>
+                  {s.label}
                 </button>
-                <button
-                  type="button"
-                  className="star-button"
-                  onClick={() => toggleFavorite(d.id)}
-                  aria-label={favorites.includes(d.id) ? `Remove ${d.name} from favorites` : `Add ${d.name} to favorites`}
-                >
-                  <i className={`bi ${favorites.includes(d.id) ? "bi-star-fill" : "bi-star"} star-icon`} />
-                </button>
-              </div>
+              ))}
+            </div>
+          )}
+          <div className="chip-row" role="group" aria-label="Style">
+            {styles.map((s) => (
+              <button key={s.id} type="button" className={chip(style === s.id)} onClick={() => pickStyle(s.id)}>
+                {s.label}
+              </button>
             ))}
           </div>
+          <p className="result-count">
+            {matching.length === 1 ? "1 card" : `${matching.length} cards`}
+          </p>
         </div>
-      </div>
+
+        {matching.length === 0 && (
+          <p className="text-muted small empty">
+            {occasion === "favorites" && !query && !style
+              ? "Tap the star on a design to add it to your favorites."
+              : "No cards match. Try another word or clear a filter."}
+          </p>
+        )}
+        <div className="thumb-grid">
+          {shown.map((d) => (
+            <div className="tile" key={d.id}>
+              <button type="button" className="thumb-button" onClick={() => chooseDesign(d.id)} aria-label={`Use design: ${d.name}`} aria-pressed={d.id === designId}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumbUrl(d)} alt={d.name} loading="lazy" className={d.id === designId ? "selected" : ""} />
+              </button>
+              <button
+                type="button"
+                className="star-button"
+                onClick={() => toggleFavorite(d.id)}
+                aria-label={favorites.includes(d.id) ? `Remove ${d.name} from favorites` : `Add ${d.name} to favorites`}
+              >
+                <i className={`bi ${favorites.includes(d.id) ? "bi-star-fill" : "bi-star"} star-icon`} />
+              </button>
+            </div>
+          ))}
+        </div>
+        {hasMore && <div ref={moreRef} className="load-more" aria-hidden="true" />}
+      </section>
+
+      {/* ---------- Phone: the chosen card and the way on ---------- */}
+      {step === "pick" && design && (
+        <div className="pick-bar only-mobile">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={thumbUrl(design)} alt="" />
+          <span className="name">{design.name}</span>
+          <button type="button" className="btn btn-secondary" onClick={() => goTo("write")}>
+            Write message <i className="bi bi-arrow-right" />
+          </button>
+        </div>
+      )}
     </main>
   );
 }
