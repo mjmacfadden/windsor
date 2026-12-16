@@ -14,6 +14,7 @@ import Link from "next/link";
 import FlipCard from "./FlipCard";
 import HandwritingCapture, { type HandwritingCaptureHandle } from "./HandwritingCapture";
 import {
+  aisleOrder,
   designs,
   getDesign,
   imageUrl,
@@ -31,10 +32,6 @@ import { importFavorites, saveCard, saveHandwrittenCard, setFavorite, updateSent
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
 
-// Newest designs first, each with the words a search can match.
-const catalog = [...designs]
-  .sort((a, b) => Number(b.id) - Number(a.id))
-  .map((d) => ({ design: d, text: searchText(d) }));
 
 // Favorites for signed-out visitors live in localStorage, under the same key the
 // old site used, so people keep the stars they already set.
@@ -66,9 +63,18 @@ type Props = {
   editing?: { id: string; handwritingUrl: string | null };
   // The signed-in user's favorites from the database; null when signed out.
   accountFavorites: string[] | null;
+  // Today's date ("YYYY-MM-DD") from the server, which decides which seasonal
+  // cards go at the front of the aisle. Coming from the server keeps the order
+  // the same in the first render and in the browser.
+  today: string;
 };
 
-export default function CardDesigner({ initial, signedIn, accountFavorites, editing }: Props) {
+export default function CardDesigner({ initial, signedIn, accountFavorites, editing, today }: Props) {
+  // The designs in drug-store aisle order, each with the words a search can match.
+  const catalog = useMemo(
+    () => aisleOrder(designs, today).map((d) => ({ design: d, text: searchText(d) })),
+    [today],
+  );
   const [designId, setDesignId] = useState(getDesign(initial.designId)?.id);
   const [to, setTo] = useState(initial.to);
   const [from, setFrom] = useState(initial.from);
@@ -263,7 +269,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
         return words.every((w) => text.includes(w));
       })
       .map(({ design: d }) => d);
-  }, [occasion, style, query, favorites]);
+  }, [catalog, occasion, style, query, favorites]);
 
   // Show the first PAGE_SIZE, then more as you scroll. The count resets whenever
   // the filters change; keying it to them avoids a reset effect.
