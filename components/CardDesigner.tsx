@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
-import HandwritingCapture from "./HandwritingCapture";
+import HandwritingCapture, { type HandwritingCaptureHandle } from "./HandwritingCapture";
 import {
   designs,
   getDesign,
@@ -80,7 +80,13 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
   // A data: URL for a note made here, or the stored note's address when editing.
   const [handwriting, setHandwriting] = useState<string | null>(editing?.handwritingUrl ?? null);
   const [captureOpen, setCaptureOpen] = useState(false);
-  const [captureUsed, setCaptureUsed] = useState(false); // keep it mounted once opened, so "Change note" picks up where you left off
+  const captureRef = useRef<HandwritingCaptureHandle>(null);
+
+  // Open the handwriting panel, starting the camera unless there's a photo to adjust.
+  function openCapture() {
+    setCaptureOpen(true);
+    captureRef.current?.openCamera();
+  }
   // Phone steps. A link that already names a design opens on "write".
   const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
 
@@ -344,7 +350,11 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               aria-pressed={noteMode === "hand"}
               onClick={() => {
                 setNoteMode("hand");
-                if (handwriting) setFlipped(true);
+                if (handwriting) {
+                  setFlipped(true);
+                } else if (signedIn) {
+                  openCapture(); // straight to the camera; there's nothing else to do here first
+                }
               }}
             >
               <i className="bi bi-pen" /> Write by hand
@@ -367,10 +377,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm flex-fill"
-                onClick={() => {
-                  setCaptureUsed(true); // a reopened card's note was made elsewhere, so the panel may not exist yet
-                  setCaptureOpen(true);
-                }}
+                onClick={openCapture}
               >
                 <i className="bi bi-pencil" /> Change note
               </button>
@@ -380,23 +387,13 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
                 onClick={() => {
                   setHandwriting(null);
                   setFlipped(false);
+                  setNoteMode("type");
                 }}
               >
                 Remove
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-outline-secondary w-100 hand-add"
-              onClick={() => {
-                setCaptureUsed(true);
-                setCaptureOpen(true);
-              }}
-            >
-              <i className="bi bi-camera" /> Add your handwritten note
-            </button>
-          )}
+          ) : null}
           <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
             Preview <i className="bi bi-arrow-right" />
           </button>
@@ -417,10 +414,14 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
         </div>
       </aside>
 
-      {captureUsed && (
+      {signedIn && (
         <HandwritingCapture
+          ref={captureRef}
           open={captureOpen}
-          onClose={() => setCaptureOpen(false)}
+          onClose={() => {
+            setCaptureOpen(false);
+            if (!handwriting) setNoteMode("type"); // closed without a note: back to typing
+          }}
           onUse={(png) => {
             setHandwriting(png);
             setCaptureOpen(false);

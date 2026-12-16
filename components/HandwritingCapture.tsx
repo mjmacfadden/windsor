@@ -4,7 +4,7 @@
 // PNG with onUse(). Opens over the card maker; nothing leaves the browser until
 // the card is shared.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { prepareHandwriting, renderHandwriting, saveArrangedInk, type InkView, type Prepared } from "@/lib/handwriting";
 import InkArranger, { DEFAULT_VIEW } from "./InkArranger";
 
@@ -26,9 +26,16 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-type Props = { open: boolean; onUse: (pngDataUrl: string) => void; onClose: () => void };
+export type HandwritingCaptureHandle = { openCamera: () => void };
 
-export default function HandwritingCapture({ open, onUse, onClose }: Props) {
+type Props = {
+  open: boolean;
+  onUse: (pngDataUrl: string) => void;
+  onClose: () => void;
+  ref?: Ref<HandwritingCaptureHandle>;
+};
+
+export default function HandwritingCapture({ open, onUse, onClose, ref }: Props) {
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [view, setView] = useState<InkView>(DEFAULT_VIEW);
   const [sensitivity, setSensitivity] = useState(55);
@@ -42,6 +49,8 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
   // one, and a laptop's webcam whichever is asked for.
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const [starting, setStarting] = useState(false); // waiting for the camera (and the browser's permission prompt)
+  const [canFlip, setCanFlip] = useState(false); // more than one camera, e.g. a phone's front and back
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -95,6 +104,7 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
       return;
     }
     stream?.getTracks().forEach((t) => t.stop());
+    setStarting(true);
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: want }, width: { ideal: 1920 }, height: { ideal: 1920 } },
@@ -102,6 +112,9 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
       });
       setFacing(want);
       setStream(s);
+      // Camera names and counts are only listed once permission is given.
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      setCanFlip(devices.filter((d) => d.kind === "videoinput").length > 1);
     } catch (e) {
       const name = e instanceof DOMException ? e.name : "";
       setError(
@@ -111,8 +124,18 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
             ? "No camera was found. Upload a photo instead."
             : "The camera couldn't start. Upload a photo instead.",
       );
+    } finally {
+      setStarting(false);
     }
   }
+
+  // The card maker calls this as it opens the panel, so it goes straight to the
+  // camera, unless there's already a photo to adjust (reopening with "Change note").
+  useImperativeHandle(ref, () => ({
+    openCamera() {
+      if (!prepared && !stream) void startCamera();
+    },
+  }));
 
   // Take the current frame, cropped to the guide, then turn the camera off.
   function capture() {
@@ -140,6 +163,25 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
 
   const isPreset = PENS.some((p) => p.hex === pen);
 
+  // The backup: a photo of the note from the device instead of the camera.
+  const uploadLink = (
+    <p className="hw-upload">
+      <label className="btn btn-link btn-sm p-0">
+        or upload a photo of your note
+        <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) openPhoto(file);
+                    e.target.value = ""; // allow choosing the same file again
+                  }}
+                />
+      </label>
+    </p>
+  );
+
   return (
     <div className="hw-overlay" hidden={!open} role="dialog" aria-modal="true" aria-label="Write it by hand">
       <div className="hw-panel">
@@ -159,33 +201,34 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
               <video ref={videoRef} autoPlay playsInline muted />
               <div className="guide" style={{ inset: `${GUIDE_INSET * 100}%` }} aria-hidden="true" />
             </div>
+            <p className="hw-tip">Hold your note inside the dashed box, in good light.</p>
             <div className="lab-actions">
               <button type="button" className="btn btn-secondary" onClick={capture}>
                 <i className="bi bi-camera" /> Take picture
               </button>
-              <button type="button" className="btn btn-outline-secondary" onClick={() => startCamera(facing === "user" ? "environment" : "user")}>
-                <i className="bi bi-arrow-repeat" /> Flip
-              </button>
-              <button type="button" className="btn btn-outline-secondary" onClick={() => setStream(null)}>
-                Back
-              </button>
+              {canFlip && (
+                <button type="button" className="btn btn-outline-secondary" onClick={() => startCamera(facing === "user" ? "environment" : "user")}>
+                  <i className="bi bi-arrow-repeat" /> Flip camera
+                </button>
+              )}
             </div>
+            {uploadLink}
           </>
-        ) : (
+        ) : starting ? (
           <>
-            {!prepared && (
-              <p className="hw-intro">
-                Write your note on plain paper with a dark pen, then take a picture of it in good light. We&apos;ll turn the
-                paper white and make your writing look like ink on the card.
-              </p>
-            )}
-            <div className="lab-actions">
-              <button type="button" className={`btn ${prepared ? "btn-outline-secondary" : "btn-secondary"}`} onClick={() => startCamera()}>
-                <i className="bi bi-camera-video" /> {prepared ? "Retake" : "Use camera"}
-              </button>
-              <label className="btn btn-outline-secondary">
-                <i className="bi bi-upload" /> Upload a photo
-                <input
+            <div className="viewfinder waiting" style={{ aspectRatio: CARD_RATIO }}>
+              <span>Starting the camera…</span>
+            </div>
+            {uploadLink}
+          </>
+        ) : prepared ? (
+          <div className="lab-actions">
+            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => startCamera()}>
+              <i className="bi bi-camera" /> Retake
+            </button>
+            <label className="btn btn-outline-secondary btn-sm">
+              <i className="bi bi-upload" /> Upload instead
+              <input
                   type="file"
                   accept="image/*"
                   hidden
@@ -195,8 +238,20 @@ export default function HandwritingCapture({ open, onUse, onClose }: Props) {
                     e.target.value = ""; // allow choosing the same file again
                   }}
                 />
-              </label>
+            </label>
+          </div>
+        ) : (
+          <>
+            <p className="hw-intro">
+              Write your note on plain paper with a dark pen, then take a picture of it. We&apos;ll turn the paper white and make
+              your writing look like ink on the card.
+            </p>
+            <div className="lab-actions">
+              <button type="button" className="btn btn-secondary" onClick={() => startCamera()}>
+                <i className="bi bi-camera" /> Try the camera again
+              </button>
             </div>
+            {uploadLink}
           </>
         )}
         {busy && <p className="text-muted small">Reading the photo…</p>}

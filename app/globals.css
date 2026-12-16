@@ -722,3 +722,22 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     color: #495057;
     font-weight: 600;
 }
+.hw-tip {
+    font-size: 13px;
+    color: #6c757d;
+    margin: -4px 0 10px;
+}
+.hw-upload {
+    margin: 0 0 4px;
+}
+.hw-upload .btn-link {
+    color: #6c757d;
+    font-size: 13px;
+}
+.viewfinder.waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ccc;
+    font-size: 14px;
+}
