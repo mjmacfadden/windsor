@@ -246,5 +246,90 @@ export async function saveArrangedInk(src: string, view: InkView, cardWidth = 10
   ctx.rotate((view.rotate * Math.PI) / 180);
   ctx.scale(view.scale, view.scale);
   ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
-  return canvas.toDataURL("image/png");
+  const pixels = ctx.getImageData(0, 0, W, H).data;
+  return (await encodeInkPng(pixels, W, H)) ?? canvas.toDataURL("image/png");
+}
+
+// ---------------------------------------------------------------------------
+// Small PNGs for notes. A note is one ink color at different opacities, so
+// instead of storing a full color for every pixel (what the canvas saves), it
+// is stored as a palette: one byte per pixel picking one of ALPHA_LEVELS
+// opacities of the ink. 64 levels is finer than the eye can tell apart on a
+// card, and the file comes out about a quarter of the size.
+const ALPHA_LEVELS = 64;
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  let crc = 0xffffffff;
+  for (let i = 4; i < 8 + data.length; i++) crc = CRC_TABLE[(crc ^ out[i]) & 0xff] ^ (crc >>> 8);
+  view.setUint32(8 + data.length, (crc ^ 0xffffffff) >>> 0);
+  return out;
+}
+
+// Returns a data: URL, or null when the browser can't compress (very old
+// browsers), in which case the canvas's own PNG is used instead.
+async function encodeInkPng(px: Uint8ClampedArray, W: number, H: number): Promise<string | null> {
+  if (typeof CompressionStream === "undefined") return null;
+
+  // The ink color: the most common color among fully solid pixels.
+  const counts = new Map<number, number>();
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] !== 255) continue;
+    const key = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let ink = 0x18181c, best = 0;
+  for (const [key, n] of counts) if (n > best) { ink = key; best = n; }
+
+  // Rows of palette indexes, each starting with filter byte 0 (none).
+  const raw = new Uint8Array((W + 1) * H);
+  const step = 255 / (ALPHA_LEVELS - 1);
+  for (let y = 0; y < H; y++) {
+    const row = y * (W + 1);
+    for (let x = 0; x < W; x++) raw[row + 1 + x] = Math.round(px[(y * W + x) * 4 + 3] / step);
+  }
+  const compressed = new Uint8Array(
+    await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer(),
+  );
+
+  const header = new Uint8Array(13);
+  const hv = new DataView(header.buffer);
+  hv.setUint32(0, W);
+  hv.setUint32(4, H);
+  header.set([8, 3, 0, 0, 0], 8); // 8-bit, palette color, standard compression/filter, no interlace
+  const palette = new Uint8Array(ALPHA_LEVELS * 3);
+  const alphas = new Uint8Array(ALPHA_LEVELS);
+  for (let i = 0; i < ALPHA_LEVELS; i++) {
+    palette.set([(ink >> 16) & 255, (ink >> 8) & 255, ink & 255], i * 3);
+    alphas[i] = Math.round(i * step);
+  }
+  const parts = [
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", header),
+    pngChunk("PLTE", palette),
+    pngChunk("tRNS", alphas),
+    pngChunk("IDAT", compressed),
+    pngChunk("IEND", new Uint8Array(0)),
+  ];
+  const blob = new Blob(parts as BlobPart[], { type: "image/png" });
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
