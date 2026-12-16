@@ -459,7 +459,7 @@ Phone: one step at a time, picked by data-step on <main>.
         font-size: 14px;
         color: #6c757d;
     }
-    .step-header .back {
+    .step-header .back-link {
         color: #6c757d;
         text-decoration: none;
         padding: 0;

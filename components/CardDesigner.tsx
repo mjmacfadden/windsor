@@ -255,7 +255,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
         <div className="step-header only-mobile">
           {step === "write" && (
             <>
-              <button type="button" className="btn btn-link btn-sm back" onClick={() => goTo("pick")}>
+              <button type="button" className="btn btn-link btn-sm back-link" onClick={() => goTo("pick")}>
                 <i className="bi bi-chevron-left" /> Change card
               </button>
               <span>Write your card</span>
@@ -263,7 +263,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
           )}
           {step === "send" && (
             <>
-              <button type="button" className="btn btn-link btn-sm back" onClick={() => goTo("write")}>
+              <button type="button" className="btn btn-link btn-sm back-link" onClick={() => goTo("write")}>
                 <i className="bi bi-chevron-left" /> Edit message
               </button>
               <span>Ready to send</span>
