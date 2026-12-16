@@ -83,6 +83,21 @@ export const designs: Design[] = [
   { id: "65", file: "birthday_pirate_ship", name: "Birthday - Pirate Adventure", categories: ["birthday","birthday_boy"], tags: ["kids"], printfulUrl: PRINTFUL_HOME },
   { id: "66", file: "birthday_ballet_bunny", name: "Birthday - Ballet Bunny", categories: ["birthday","birthday_girl"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
   { id: "67", file: "thank_you_olive_branch", name: "Thank You - Olive Branch", categories: ["thank_you"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "68", file: "just_because_bicycle_basket", name: "Just Because - Bicycle Basket", categories: ["just_because"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "69", file: "just_because_coastal_lighthouse", name: "Just Because - Coastal Lighthouse", categories: ["just_because"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "70", file: "just_because_coffee_date", name: "Just Because - Coffee Date", categories: ["just_because"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "71", file: "just_because_paper_airplane", name: "Just Because - Paper Airplane", categories: ["just_because"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "72", file: "just_because_potted_plants", name: "Just Because - Potted Plants", categories: ["just_because"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "73", file: "just_because_reading_cat", name: "Just Because - Reading Cat", categories: ["just_because"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
+  { id: "74", file: "just_because_starry_camp", name: "Just Because - Starry Camp", categories: ["just_because"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "75", file: "just_because_sunflower_field", name: "Just Because - Sunflower Field", categories: ["just_because"], tags: ["floral","scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "76", file: "thank_you_citrus_grove", name: "Thank You - Citrus Grove", categories: ["thank_you"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "77", file: "thank_you_hedgehog_acorn", name: "Thank You - Hedgehog", categories: ["thank_you"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "78", file: "thank_you_honeybee", name: "Thank You - Honeybee", categories: ["thank_you"], tags: ["animals","floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "79", file: "thank_you_otter_flower", name: "Thank You - Otter", categories: ["thank_you"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "80", file: "thank_you_rainbow_arch", name: "Thank You - Rainbow", categories: ["thank_you"], tags: ["kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "81", file: "thank_you_teapot_cozy", name: "Thank You - Teapot", categories: ["thank_you"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "82", file: "thank_you_wild_berries", name: "Thank You - Wild Berries", categories: ["thank_you"], tags: [], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
