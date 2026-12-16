@@ -14,8 +14,11 @@ const INKS: { id: string; label: string; rgb: [number, number, number] }[] = [
 
 type Result = { url: string; width: number; height: number } | "none";
 
-// The dashed guide on the camera view sits this far in from each edge; the
-// picture is cropped to it, which leaves most of the room behind the paper out.
+// The camera view and the picture it takes have the card's shape (4:5, portrait),
+// so the note fills the card's writing space the way it was framed.
+const CARD_RATIO = 4 / 5; // width ÷ height, as in .flip > .back in globals.css
+// The dashed guide sits this far in from each edge; the picture is cropped to it,
+// which leaves most of the room behind the paper out.
 const GUIDE_INSET = 0.06;
 
 export default function HandwritingLab() {
@@ -85,7 +88,7 @@ export default function HandwritingLab() {
     stream?.getTracks().forEach((t) => t.stop());
     try {
       const s = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: want }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: { facingMode: { ideal: want }, width: { ideal: 1920 }, height: { ideal: 1920 } },
         audio: false,
       });
       setFacing(want);
@@ -111,10 +114,15 @@ export default function HandwritingLab() {
   function capture() {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
-    const sx = Math.round(video.videoWidth * GUIDE_INSET);
-    const sy = Math.round(video.videoHeight * GUIDE_INSET);
-    const sw = video.videoWidth - 2 * sx;
-    const sh = video.videoHeight - 2 * sy;
+    // The view shows the middle of the camera frame at the card's shape
+    // (object-fit: cover); cut out that same part, then the guide inside it.
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const viewW = Math.min(vw, vh * CARD_RATIO);
+    const viewH = viewW / CARD_RATIO;
+    const sw = Math.round(viewW * (1 - 2 * GUIDE_INSET));
+    const sh = Math.round(viewH * (1 - 2 * GUIDE_INSET));
+    const sx = Math.round((vw - sw) / 2);
+    const sy = Math.round((vh - sh) / 2);
     const canvas = document.createElement("canvas");
     canvas.width = sw;
     canvas.height = sh;
@@ -141,7 +149,7 @@ export default function HandwritingLab() {
 
       {stream ? (
         <div className="lab-camera">
-          <div className="viewfinder">
+          <div className="viewfinder" style={{ aspectRatio: CARD_RATIO }}>
             <video ref={videoRef} autoPlay playsInline muted />
             <div className="guide" style={{ inset: `${GUIDE_INSET * 100}%` }} aria-hidden="true" />
           </div>

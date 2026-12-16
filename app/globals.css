@@ -607,7 +607,7 @@ HANDWRITING TEST PAGE (app/lab/handwriting)
 }
 .viewfinder {
     position: relative;
-    max-width: 720px;
+    width: min(420px, 100%, 56vh); /* 56vh wide = 70vh tall at 4:5, so it fits the screen */
     margin: 0 auto 12px;
     border-radius: 12px;
     overflow: hidden;
@@ -616,7 +616,8 @@ HANDWRITING TEST PAGE (app/lab/handwriting)
 .viewfinder video {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
 }
 .viewfinder .guide {
     position: absolute;
