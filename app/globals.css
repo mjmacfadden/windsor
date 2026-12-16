@@ -331,6 +331,11 @@ Phone: one step at a time, picked by data-step on <main>.
 .fields textarea {
     resize: vertical;
 }
+.send-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* space between Share, the sign-in note and the paper copy */
+}
 .send-actions .paper-copy {
     color: #8F9294;
 }

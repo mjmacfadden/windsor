@@ -357,7 +357,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites }: Pr
             {sharing ? "Saving…" : "Share"} <i className="bi bi-send" />
           </button>
           {!signedIn && (
-            <p className="small text-muted mt-2 mb-2">
+            <p className="small text-muted my-0">
               <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
             </p>
           )}
