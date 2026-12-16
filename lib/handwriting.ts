@@ -256,3 +256,33 @@ export function samplePhoto(): HTMLCanvasElement {
   ctx.putImageData(img, 0, 0);
   return c;
 }
+
+// ----- Placing the writing on the card -----
+
+// Where the writing sits on the card: moved by x, y (in card widths), turned by
+// `rotate` degrees and sized by `scale`, all around the card's center.
+export type InkView = { x: number; y: number; scale: number; rotate: number };
+
+// At scale 1 the writing fits inside this share of the card's width and height.
+export const INK_AREA = 0.84;
+
+// Draws the writing onto a transparent card-sized (4:5) image, exactly as the
+// arranger shows it, and returns it as a PNG data URL.
+export async function saveArrangedInk(src: string, view: InkView, cardWidth = 1200): Promise<string> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const W = cardWidth, H = Math.round((cardWidth * 5) / 4);
+  const fit = Math.min((W * INK_AREA) / img.naturalWidth, (H * INK_AREA) / img.naturalHeight);
+  const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.translate(W / 2 + view.x * W, H / 2 + view.y * W);
+  ctx.rotate((view.rotate * Math.PI) / 180);
+  ctx.scale(view.scale, view.scale);
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  return canvas.toDataURL("image/png");
+}

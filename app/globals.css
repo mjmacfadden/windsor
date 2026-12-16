@@ -626,3 +626,42 @@ HANDWRITING TEST PAGE (app/lab/handwriting)
     box-shadow: 0 0 0 9999px rgb(0 0 0 / .25);
     pointer-events: none;
 }
+.lab-card.arrange {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    container-type: inline-size; /* lets the ink layer move in card widths (cqw) */
+    touch-action: none; /* fingers move the writing instead of scrolling the page */
+    cursor: grab;
+    user-select: none;
+}
+.lab-card.arrange:active {
+    cursor: grabbing;
+}
+.ink-layer {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center;
+}
+.ink-layer img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+.lab .hint {
+    font-size: 12px;
+    color: #8F9294;
+    margin: 6px 0 4px;
+}
+.arrange-controls {
+    max-width: 320px;
+    margin: 0 auto;
+    text-align: left;
+}
+.arrange-controls .form-range {
+    display: block;
+    margin-bottom: 4px;
+}

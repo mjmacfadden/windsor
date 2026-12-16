@@ -4,7 +4,8 @@
 // Nothing leaves the browser.
 
 import { useEffect, useRef, useState } from "react";
-import { prepareHandwriting, renderHandwriting, samplePhoto, type Prepared } from "@/lib/handwriting";
+import { prepareHandwriting, renderHandwriting, samplePhoto, saveArrangedInk, type InkView, type Prepared } from "@/lib/handwriting";
+import InkArranger, { DEFAULT_VIEW } from "./InkArranger";
 
 const INKS: { id: string; label: string; rgb: [number, number, number] }[] = [
   { id: "black", label: "Black", rgb: [24, 24, 28] },
@@ -24,6 +25,7 @@ const GUIDE_INSET = 0.06;
 export default function HandwritingLab() {
   const [original, setOriginal] = useState<string | null>(null);
   const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const [view, setView] = useState<InkView>(DEFAULT_VIEW);
   const [sensitivity, setSensitivity] = useState(55);
   const [ink, setInk] = useState(INKS[1].id);
   const [removeEdgeMarks, setRemoveEdgeMarks] = useState(true);
@@ -72,6 +74,7 @@ export default function HandwritingLab() {
       await img.decode(); // browsers apply the photo's rotation (EXIF) here
       setOriginal(url);
       setPrepared(prepareHandwriting(img, img.naturalWidth, img.naturalHeight));
+      setView(DEFAULT_VIEW);
     } catch {
       setError("That file couldn't be opened as a photo. Try a JPG or PNG.");
     } finally {
@@ -130,6 +133,7 @@ export default function HandwritingLab() {
     stopCamera();
     setOriginal(canvas.toDataURL("image/jpeg", 0.9));
     setPrepared(prepareHandwriting(canvas, sw, sh));
+    setView(DEFAULT_VIEW);
   }
 
   function openSample() {
@@ -137,6 +141,16 @@ export default function HandwritingLab() {
     const canvas = samplePhoto();
     setOriginal(canvas.toDataURL("image/jpeg", 0.85));
     setPrepared(prepareHandwriting(canvas, canvas.width, canvas.height));
+    setView(DEFAULT_VIEW);
+  }
+
+  // Save the card's writing side as it's arranged, as a transparent PNG.
+  async function saveImage() {
+    if (!result || result === "none") return;
+    const a = document.createElement("a");
+    a.href = await saveArrangedInk(result.url, view);
+    a.download = "handwriting.png";
+    a.click();
   }
 
   return (
@@ -244,23 +258,24 @@ export default function HandwritingLab() {
             </figure>
             <figure>
               <figcaption>On the card</figcaption>
-              <div className="lab-card">
-                {result === "none" ? (
+              {result === "none" ? (
+                <div className="lab-card">
                   <p className="text-muted small">No writing found. Slide the ink strength to the right.</p>
-                ) : result ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={result.url} alt="Your handwriting, cleaned up" />
-                ) : null}
-              </div>
+                </div>
+              ) : result ? (
+                <InkArranger src={result.url} view={view} onChange={setView} />
+              ) : (
+                <div className="lab-card" />
+              )}
             </figure>
           </div>
 
           {result && result !== "none" && (
             <p className="text-muted small">
               {result.width} × {result.height} pixels · cleaned up in {timing} ms ·{" "}
-              <a href={result.url} download="handwriting.png" className="text-muted">
+              <button type="button" className="btn btn-link btn-sm p-0 align-baseline text-muted" onClick={saveImage}>
                 Save image
-              </a>
+              </button>
             </p>
           )}
         </>
