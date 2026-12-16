@@ -67,6 +67,20 @@ export const designs: Design[] = [
   { id: "51", file: "birthday_pink_wreath", name: "Birthday - Pink Wreath", categories: ["birthday","birthday_girl"], printfulUrl: "https://windsorgreetings.printful.me/product/birthday-pink-wreath" },
   { id: "52", file: "birthday_minimal_flowers", name: "Birthday - Minimal Flowers", categories: ["birthday","birthday_girl"], printfulUrl: "https://windsorgreetings.printful.me/product/birthday-minimal-flowers" },
   { id: "53", file: "just_because_hang_in_there", name: "Hang In There", categories: ["just_because"], printfulUrl: "https://windsorgreetings.printful.me/" },
+  { id: "54", file: "sympathy_gentle_wildflowers", name: "Sympathy - Gentle Wildflowers", categories: ["sympathy"], printfulUrl: PRINTFUL_HOME },
+  { id: "55", file: "graduation_soaring_stars", name: "Graduation - Soaring Stars", categories: ["graduation"], printfulUrl: PRINTFUL_HOME },
+  { id: "56", file: "congratulations_champagne_toast", name: "Congratulations - Champagne Toast", categories: ["congratulations"], printfulUrl: PRINTFUL_HOME },
+  { id: "57", file: "birthday_confetti_corgi", name: "Birthday - Confetti Corgi", categories: ["birthday"], printfulUrl: PRINTFUL_HOME },
+  { id: "58", file: "birthday_space_rocket", name: "Birthday - Space Rocket", categories: ["birthday","birthday_boy"], printfulUrl: PRINTFUL_HOME },
+  { id: "59", file: "birthday_wildflower_cake", name: "Birthday - Wildflower Cake", categories: ["birthday","birthday_girl"], printfulUrl: PRINTFUL_HOME },
+  { id: "60", file: "birthday_disco_ball", name: "Birthday - Disco Ball", categories: ["birthday"], printfulUrl: PRINTFUL_HOME },
+  { id: "61", file: "birthday_skateboard_pup", name: "Birthday - Skateboard Pup", categories: ["birthday","birthday_boy"], printfulUrl: PRINTFUL_HOME },
+  { id: "62", file: "birthday_botanical_butterfly", name: "Birthday - Botanical Butterfly", categories: ["birthday","birthday_girl"], printfulUrl: PRINTFUL_HOME },
+  { id: "63", file: "birthday_matcha_treat", name: "Birthday - Matcha & Cake", categories: ["birthday"], printfulUrl: PRINTFUL_HOME },
+  { id: "64", file: "birthday_vintage_hot_air_balloon", name: "Birthday - Hot Air Balloon", categories: ["birthday"], printfulUrl: PRINTFUL_HOME },
+  { id: "65", file: "birthday_pirate_ship", name: "Birthday - Pirate Adventure", categories: ["birthday","birthday_boy"], printfulUrl: PRINTFUL_HOME },
+  { id: "66", file: "birthday_ballet_bunny", name: "Birthday - Ballet Bunny", categories: ["birthday","birthday_girl"], printfulUrl: PRINTFUL_HOME },
+  { id: "67", file: "thank_you_olive_branch", name: "Thank You - Olive Branch", categories: ["thank_you"], printfulUrl: PRINTFUL_HOME },
 ];
 
 export const categories: { id: string; label: string; sub?: { id: string; label: string }[] }[] = [
