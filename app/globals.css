@@ -351,7 +351,11 @@ Phone: one step at a time, picked by data-step on <main>.
     top: 0;
     z-index: 2;
     background: #fff;
-    padding: 4px 0 6px;
+    /* While scrolling, the search bar sits as far from the top of the window
+       as the card does (16px). The negative margin keeps the starting
+       position level with the card. */
+    padding: 16px 0 6px;
+    margin-top: -12px;
 }
 .search {
     position: relative;
@@ -397,6 +401,16 @@ Phone: one step at a time, picked by data-step on <main>.
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 14px;
     margin-top: 10px;
+}
+/* Desktop: four columns of designs, and the card preview takes the room that
+   frees up (it grows with the window, from 320px up to 420px wide). */
+@media (min-width: 1024px) {
+    .designer {
+        grid-template-columns: clamp(320px, 33vw, 420px) minmax(0, 1fr);
+    }
+    .thumb-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 .tile {
     position: relative;
