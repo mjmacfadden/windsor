@@ -475,10 +475,7 @@ Phone: one step at a time, picked by data-step on <main>.
         display: revert !important;
     }
     .designer[data-step="pick"] .composer,
-    .designer[data-step="write"] .browser,
-    .designer[data-step="send"] .browser,
-    .designer[data-step="write"] .send-actions,
-    .designer[data-step="send"] .fields {
+    .designer[data-step="write"] .browser {
         display: none !important;
     }
     .composer {
@@ -487,9 +484,6 @@ Phone: one step at a time, picked by data-step on <main>.
         overflow: visible;
     }
     .composer .center-card {
-        max-width: 220px;
-    }
-    .designer[data-step="send"] .center-card {
         max-width: 320px;
     }
     .step-header {

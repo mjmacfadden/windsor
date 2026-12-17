@@ -6,7 +6,7 @@
 // Layout (styles in app/globals.css, under "CARD MAKER"):
 // - Desktop: the card and message form sit in a left column that stays in view
 //   ("sticky") while you scroll; the designs fill the right side.
-// - Phone: three steps, one screen each: pick a card, write it, send it.
+// - Phone: two steps, one screen each: pick a card, then write and send it.
 //   `step` decides which parts show; on desktop everything shows at once.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -53,7 +53,7 @@ function writeLocalFavorites(ids: string[] | null) {
   localListeners.forEach((l) => l());
 }
 
-type Step = "pick" | "write" | "send";
+type Step = "pick" | "write";
 
 type Props = {
   initial: { designId?: string; to: string; from: string; message: string };
@@ -170,7 +170,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
 
   function goTo(next: Step) {
     setStep(next);
-    if (next === "send") setFlipped(false); // preview the front first, as the recipient will
     window.scrollTo({ top: 0 });
   }
 
@@ -333,14 +332,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               <span>Write your card</span>
             </>
           )}
-          {step === "send" && (
-            <>
-              <button type="button" className="btn btn-link btn-sm back-link" onClick={() => goTo("write")}>
-                <i className="bi bi-chevron-left" /> Edit message
-              </button>
-              <span>Ready to send</span>
-            </>
-          )}
         </div>
 
         <FlipCard
@@ -389,9 +380,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               <Link href="/signin" className="text-muted">Sign in</Link> (it&apos;s free) to add one.
             </p>
           ) : null}
-          <button type="button" className="btn btn-secondary w-100 only-mobile" onClick={() => goTo("send")}>
-            Preview <i className="bi bi-arrow-right" />
-          </button>
         </form>
 
         <div className="send-actions">
