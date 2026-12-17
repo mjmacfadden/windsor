@@ -6,8 +6,8 @@
 //
 // To develop against a remote database (your Neon one) instead, put its DATABASE_URL
 // in .env.local and run `npm run dev:remote-db`.
-import { existsSync } from "node:fs";
-import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
 import EmbeddedPostgres from "embedded-postgres";
 
 const PORT = 5433; // not 5432, to stay clear of any Postgres you install later
@@ -19,6 +19,33 @@ const pg = new EmbeddedPostgres({
   persistent: true,
   onLog: () => {}, // keep the terminal quiet; errors still print
 });
+
+// If the last `npm run dev` was ended without Ctrl+C (the terminal or VS Code was
+// closed, or the Mac restarted), its Postgres can be left running on its own and
+// keep ./.pgdata locked. Shut that leftover down cleanly first; no data is lost.
+async function stopLeftoverPostgres() {
+  const pidFile = "./.pgdata/postmaster.pid";
+  if (!existsSync(pidFile)) return;
+  const pid = Number(readFileSync(pidFile, "utf8").split("\n")[0]);
+  if (!pid) return;
+  try {
+    process.kill(pid, 0); // throws if no such process: the file is just stale
+  } catch {
+    return;
+  }
+  // Make sure that process really is Postgres before touching it.
+  let command = "";
+  try {
+    command = execFileSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" });
+  } catch {
+    return;
+  }
+  if (!command.includes("postgres")) return;
+  console.log(`Stopping a leftover local Postgres from an earlier run (process ${pid})…`);
+  process.kill(pid, "SIGINT"); // Postgres's "fast" shutdown: finishes cleanly
+  for (let i = 0; i < 100 && existsSync(pidFile); i++) await new Promise((r) => setTimeout(r, 100));
+}
+if (process.platform !== "win32") await stopLeftoverPostgres();
 
 const firstRun = !existsSync("./.pgdata/PG_VERSION");
 if (firstRun) await pg.initialise();
