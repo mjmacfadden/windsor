@@ -321,6 +321,7 @@ Phone: one step at a time, picked by data-step on <main>.
 }
 .composer #flipTrigger {
     font-size: 15px;
+    margin-top: 24px; /* room for the arrow's tip, which sits above the text */
     margin-bottom: 8px;
 }
 .fields {
