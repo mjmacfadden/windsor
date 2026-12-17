@@ -383,6 +383,20 @@ Phone: one step at a time, picked by data-step on <main>.
     padding-left: 12px;
     border-left: 2px solid #e5e5e5;
 }
+/* Wider screens: when a row of chips needs two lines, split them evenly
+   (4 + 3, not 6 + 1). Balancing works on lines of text, so the chips flow
+   as inline blocks here instead of flex items. Phones scroll the rows sideways. */
+@media (min-width: 768px) {
+    .chip-row {
+        display: block;
+        text-wrap: balance;
+        margin-bottom: 0;
+    }
+    .chip-row > .chip {
+        margin: 0 6px 6px 0;
+        vertical-align: top;
+    }
+}
 .chip {
     font-size: 12px !important;
     padding: 2px 12px !important;

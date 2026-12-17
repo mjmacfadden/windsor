@@ -453,9 +453,6 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
                 {o.label}
               </button>
             ))}
-            <button type="button" className={chip(occasion === "favorites")} onClick={() => pickOccasion("favorites")}>
-              <i className="bi bi-star" /> Favorites
-            </button>
           </div>
           {openGroup?.sub && (
             <div className="chip-row sub" role="group" aria-label={`${openGroup.label} options`}>
@@ -475,6 +472,10 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
                 {s.label}
               </button>
             ))}
+            {/* Favorites comes last, after the styles. */}
+            <button type="button" className={chip(occasion === "favorites")} onClick={() => pickOccasion("favorites")}>
+              <i className="bi bi-star" /> Favorites
+            </button>
           </div>
           <p className="result-count">
             {matching.length === 1 ? "1 card" : `${matching.length} cards`}
