@@ -98,6 +98,19 @@ export const designs: Design[] = [
   { id: "80", file: "thank_you_rainbow_arch", name: "Thank You - Rainbow", categories: ["thank_you"], tags: ["kids"], printfulUrl: PRINTFUL_HOME },
   { id: "81", file: "thank_you_teapot_cozy", name: "Thank You - Teapot", categories: ["thank_you"], tags: [], printfulUrl: PRINTFUL_HOME },
   { id: "82", file: "thank_you_wild_berries", name: "Thank You - Wild Berries", categories: ["thank_you"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "83", file: "just_because_vintage_rumor", name: "Just Because - Start a Rumor", categories: ["just_because"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "84", file: "birthday_vintage_not_weird", name: "Birthday - Not Weird", categories: ["birthday"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "85", file: "thank_you_vintage_real_pants", name: "Thank You - Real Pants", categories: ["thank_you"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "86", file: "just_because_vintage_replied_in_head", name: "Just Because - Replied in My Head", categories: ["just_because"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "87", file: "congratulations_vintage_thaw_chicken", name: "Congratulations - Achieving Things", categories: ["congratulations"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "88", file: "birthday_vintage_wild_night", name: "Birthday - Wild Night", categories: ["birthday"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "89", file: "thank_you_vintage_know_what_im_doing", name: "Thank You - Know What I'm Doing", categories: ["thank_you"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "90", file: "just_because_vintage_cancel_plans", name: "Just Because - Cancel Plans", categories: ["just_because"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "91", file: "just_because_vintage_milk_it", name: "Just Because - Milk It", categories: ["just_because"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "92", file: "congratulations_vintage_never_doubted", name: "Congratulations - Never Doubted You", categories: ["congratulations"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "93", file: "happy_holidays_snowy_cabin", name: "Happy Holidays - Snowy Cabin", categories: ["happy_holidays"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "94", file: "happy_holidays_vintage_cocoa", name: "Happy Holidays - Hot Cocoa", categories: ["happy_holidays"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "95", file: "new_year_gold_fireworks", name: "New Year - Gold Fireworks", categories: ["new_year"], tags: [], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
@@ -113,6 +126,8 @@ export const occasions: Occasion[] = [
   { id: "holidays", label: "Holidays", sub: [
     { id: "christmas", label: "Christmas" },
     { id: "hanukkah", label: "Hanukkah" },
+    { id: "happy_holidays", label: "Happy Holidays" },
+    { id: "new_year", label: "New Year" },
     { id: "halloween", label: "Halloween" },
     { id: "thanksgiving", label: "Thanksgiving" },
   ] },
@@ -187,11 +202,13 @@ function seasons(year: number): { id: string; start: Date; end: Date }[] {
   const hanukkah = HANUKKAH_START[year] ? day(year, HANUKKAH_START[year]) : day(year, "12-10");
   const turkeyDay = thanksgiving(year);
   return [
+    { id: "new_year", start: day(year - 1, "12-15"), end: day(year, "01-05") },
     { id: "graduation", start: day(year, "04-15"), end: day(year, "06-30") },
     { id: "halloween", start: day(year, "09-15"), end: day(year, "10-31") },
     { id: "thanksgiving", start: day(year, "11-01"), end: turkeyDay },
     { id: "hanukkah", start: new Date(hanukkah.getTime() - 30 * DAY_MS), end: new Date(hanukkah.getTime() + 7 * DAY_MS) },
     { id: "christmas", start: day(year, "11-01"), end: day(year, "12-25") },
+    { id: "happy_holidays", start: day(year, "11-01"), end: day(year, "12-31") },
   ];
 }
 
