@@ -323,8 +323,11 @@ Phone: one step at a time, picked by data-step on <main>.
     }
 }
 .composer .center-card {
-    display: block; /* fills the column, as wide as the fields below */
-    max-width: none;
+    display: block;
+    /* As wide as the fields below when the screen is tall enough; on shorter
+       screens the card shrinks so the fields and Share stay in view.
+       520px is the header plus everything under the card. */
+    max-width: clamp(240px, (100vh - 520px) * 5 / 7, 100%);
     max-height: none;
 }
 .composer .flip {
@@ -431,10 +434,10 @@ Phone: one step at a time, picked by data-step on <main>.
    frees up (it grows with the window, from 320px up to 420px wide). */
 @media (min-width: 1024px) {
     .designer {
-        grid-template-columns: clamp(320px, 33vw, 420px) minmax(0, 1fr);
+        grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr);
     }
     .thumb-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 .tile {
