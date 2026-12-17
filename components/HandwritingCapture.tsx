@@ -16,7 +16,7 @@ const PENS = [
 
 // The camera view and the picture it takes have the card's shape (4:5, portrait),
 // so the note fills the card's writing space the way it was framed.
-const CARD_RATIO = 4 / 5; // width ÷ height, as in .flip > .back in globals.css
+const CARD_RATIO = 5 / 7; // width ÷ height (a 5 × 7 card), as in .flip > .back in globals.css
 // The dashed guide sits this far in from each edge; the picture is cropped to it,
 // which leaves most of the room behind the paper out.
 const GUIDE_INSET = 0.06;

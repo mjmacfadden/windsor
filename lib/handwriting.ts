@@ -234,7 +234,7 @@ export async function saveArrangedInk(src: string, view: InkView, cardWidth = 10
   const img = new Image();
   img.src = src;
   await img.decode();
-  const W = cardWidth, H = Math.round((cardWidth * 5) / 4);
+  const W = cardWidth, H = Math.round((cardWidth * 7) / 5); // a 5 × 7 card
   const fit = Math.min((W * INK_AREA) / img.naturalWidth, (H * INK_AREA) / img.naturalHeight);
   const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
   const canvas = document.createElement("canvas");

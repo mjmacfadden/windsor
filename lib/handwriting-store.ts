@@ -9,8 +9,8 @@ import { put, del } from "@vercel/blob";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 
-export const HANDWRITING_WIDTH = 1000; // the saved image is the card's back: 1000 × 1250
-export const HANDWRITING_HEIGHT = 1250;
+export const HANDWRITING_WIDTH = 1000; // the saved image is the card's back: 1000 × 1400 (5 × 7)
+export const HANDWRITING_HEIGHT = 1400;
 export const HANDWRITING_MAX_BYTES = 3 * 1024 * 1024;
 
 export const LOCAL_DIR = path.join(process.cwd(), ".handwriting-dev");

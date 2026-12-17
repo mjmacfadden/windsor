@@ -50,10 +50,10 @@ padding-bottom:40px
     transition-timing-function: cubic-bezier(.175, .885, .32, 1.275);
     transition-duration: 1s;
     transition-property: transform, opacity;
-    aspect-ratio: 4/5;
+    aspect-ratio: 5/7; /* a 5 × 7 inch greeting card */
     width:100%;
     max-width:500px;
-    max-height:650px;
+    max-height:700px;
     background-size: cover!important;
     background-position: center!important;
     padding: 1em 1em;
@@ -86,10 +86,10 @@ padding-bottom:40px
 .center-card{
     display:inline-block;
     margin:0 auto;
-    aspect-ratio: 4/5;
+    aspect-ratio: 5/7;
     width:100%;
     max-width:400px;
-    max-height:500px;
+    max-height:560px;
 }
 
 .text-shadow {
@@ -447,7 +447,7 @@ Phone: one step at a time, picked by data-step on <main>.
 .tile img {
     display: block;
     width: 100%;
-    aspect-ratio: 4/5;
+    aspect-ratio: 5/7;
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid #eee;
@@ -581,6 +581,7 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     display: block;
     width: 100%;
     height: 100%;
+    object-fit: contain; /* notes saved before the 5 × 7 switch were 4:5 */
 }
 
 /* The panel that opens over the card maker */
@@ -660,7 +661,7 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
 
 /* Placing the note on the card */
 .lab-card {
-    aspect-ratio: 4/5;
+    aspect-ratio: 5/7;
     background: #fff;
     border: 1px solid #f1f1f1;
     border-radius: 10px;
@@ -669,7 +670,7 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     display: flex;
     align-items: center;
     justify-content: center;
-    width: min(100%, 52vh);
+    width: min(100%, 47vh); /* about the same height as before the 5 × 7 switch */
     margin: 0 auto;
 }
 .lab-card.arrange {
