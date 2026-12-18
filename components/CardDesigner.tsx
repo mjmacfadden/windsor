@@ -170,6 +170,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
 
   function goTo(next: Step) {
     setStep(next);
+    setPreviewOpen(false);
     window.scrollTo({ top: 0 });
   }
 
@@ -292,6 +293,38 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
     observer.observe(marker);
     return () => observer.disconnect();
   }, [hasMore, filterKey, count]);
+
+  // ----- Phone: a large preview of the chosen card, opened from the bar at the
+  // bottom. The arrows (or a swipe) step through the cards that match the
+  // filters, choosing each one, so "Write message" below always uses it.
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewShown = previewOpen && step === "pick" && !!design;
+  const previewIndex = matching.findIndex((d) => d.id === designId);
+  function stepPreview(by: 1 | -1) {
+    if (matching.length === 0) return;
+    const i = previewIndex < 0 ? (by === 1 ? 0 : matching.length - 1) : (previewIndex + by + matching.length) % matching.length;
+    chooseDesign(matching[i].id);
+  }
+  const swipeStart = useRef<number | null>(null);
+
+  // While it's open: no page scrolling behind it, and the keyboard works too.
+  useEffect(() => {
+    if (!previewShown) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewOpen(false);
+      if (e.key === "ArrowRight") nextRef.current?.click();
+      if (e.key === "ArrowLeft") prevRef.current?.click();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [previewShown]);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const prevRef = useRef<HTMLButtonElement>(null);
 
   // Clicking the active filter again clears it.
   function pickOccasion(id: string) {
@@ -480,7 +513,11 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
         <div className="thumb-grid">
           {shown.map((d) => (
             <div className="tile" key={d.id}>
-              <button type="button" className="thumb-button" onClick={() => chooseDesign(d.id)} aria-label={`Use design: ${d.name}`} aria-pressed={d.id === designId}>
+              <button type="button" className="thumb-button" onClick={() => {
+                  chooseDesign(d.id);
+                  // On a phone the card is too small to judge here: open it large.
+                  if (window.matchMedia("(max-width: 767px)").matches) setPreviewOpen(true);
+                }} aria-label={`Use design: ${d.name}`} aria-pressed={d.id === designId}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={thumbUrl(d)} alt={d.name} loading="lazy" className={d.id === designId ? "selected" : ""} />
               </button>
@@ -499,10 +536,70 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
       </section>
 
       {/* ---------- Phone: the chosen card and the way on ---------- */}
+      {previewShown && design && (
+        <div
+          className="card-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview: ${design.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false); // a tap outside the card closes it
+          }}
+          onTouchStart={(e) => {
+            swipeStart.current = e.touches[0].clientX;
+          }}
+          onTouchEnd={(e) => {
+            if (swipeStart.current === null) return;
+            const dx = e.changedTouches[0].clientX - swipeStart.current;
+            swipeStart.current = null;
+            if (Math.abs(dx) > 40) stepPreview(dx < 0 ? 1 : -1);
+          }}
+        >
+          <button type="button" className="lightbox-close" onClick={() => setPreviewOpen(false)} aria-label="Close preview">
+            <i className="bi bi-x-lg" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lightbox-card" src={imageUrl(design)} alt={design.name} />
+          {matching.length > 1 && (
+            <>
+              <button type="button" ref={prevRef} className="lightbox-arrow prev" onClick={() => stepPreview(-1)} aria-label="Previous card">
+                <i className="bi bi-chevron-left" />
+              </button>
+              <button type="button" ref={nextRef} className="lightbox-arrow next" onClick={() => stepPreview(1)} aria-label="Next card">
+                <i className="bi bi-chevron-right" />
+              </button>
+            </>
+          )}
+          {previewIndex >= 0 && (
+            <div className="lightbox-count">
+              {previewIndex + 1} of {matching.length}
+            </div>
+          )}
+          {/* The next and previous cards, loaded ahead so the arrows feel instant. */}
+          {matching.length > 1 && previewIndex >= 0 && (
+            <div hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageUrl(matching[(previewIndex + 1) % matching.length])} alt="" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageUrl(matching[(previewIndex - 1 + matching.length) % matching.length])} alt="" />
+            </div>
+          )}
+        </div>
+      )}
+
       {step === "pick" && design && (
         <div className="pick-bar only-mobile">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={thumbUrl(design)} alt="" />
+          <button
+            type="button"
+            className="pick-bar-preview"
+            onClick={() => setPreviewOpen((o) => !o)}
+            aria-label={previewOpen ? "Close preview" : `Preview ${design.name} larger`}
+            aria-expanded={previewOpen}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbUrl(design)} alt="" />
+            <i className={`bi ${previewOpen ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} expand-icon`} aria-hidden="true" />
+          </button>
           <span className="name">{design.name}</span>
           <button type="button" className="btn btn-secondary" onClick={() => goTo("write")}>
             Write message <i className="bi bi-arrow-right" />

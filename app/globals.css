@@ -546,6 +546,93 @@ Phone: one step at a time, picked by data-step on <main>.
         width: 36px;
         border-radius: 4px;
     }
+    /* The small card in the bar opens the large preview. */
+    .pick-bar {
+        z-index: 12; /* stays above the preview */
+    }
+    .pick-bar-preview {
+        position: relative;
+        flex: none;
+        padding: 0;
+        border: 0;
+        background: none;
+        line-height: 0;
+    }
+    .pick-bar-preview .expand-icon {
+        position: absolute;
+        right: -6px;
+        bottom: -6px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #6c757d;
+        color: #fff;
+        font-size: 10px;
+        line-height: 20px;
+        box-shadow: 0 1px 3px rgb(0 0 0 / .3);
+    }
+    .card-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 11; /* over the header; the bar at the bottom stays on top */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        /* room for the close button above and the bar below */
+        padding: 56px 52px calc(96px + env(safe-area-inset-bottom));
+        background: rgb(20 20 20 / .88);
+        touch-action: pan-y;
+        animation: lightbox-in .15s ease-out;
+    }
+    .lightbox-card {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 5 / 7;
+        object-fit: cover;
+        border-radius: 10px;
+        box-shadow: 0 8px 30px rgb(0 0 0 / .5);
+        background: #fff;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+    .lightbox-close,
+    .lightbox-arrow {
+        position: absolute;
+        border: 0;
+        background: none;
+        color: #fff;
+        line-height: 1;
+    }
+    .lightbox-close {
+        top: 10px;
+        right: 8px;
+        padding: 10px;
+        font-size: 22px;
+    }
+    .lightbox-arrow {
+        top: calc(50% - 20px);
+        padding: 14px 10px;
+        font-size: 28px;
+    }
+    .lightbox-arrow.prev {
+        left: 4px;
+    }
+    .lightbox-arrow.next {
+        right: 4px;
+    }
+    .lightbox-count {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(68px + env(safe-area-inset-bottom));
+        color: rgb(255 255 255 / .75);
+        font-size: 13px;
+        text-align: center;
+    }
+    @keyframes lightbox-in {
+        from { opacity: 0; }
+    }
     .pick-bar .name {
         flex: 1;
         min-width: 0;
@@ -582,6 +669,12 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
 }
 
 /* The panel that opens over the card maker */
+/* The phone preview is only for phones. */
+@media (min-width: 768px) {
+    .card-lightbox {
+        display: none;
+    }
+}
 .hw-overlay {
     position: fixed;
     inset: 0;
