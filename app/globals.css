@@ -323,11 +323,8 @@ Phone: one step at a time, picked by data-step on <main>.
     }
 }
 .composer .center-card {
-    display: block;
-    /* As wide as the fields below when the screen is tall enough; on shorter
-       screens the card shrinks so the fields and Share stay in view.
-       520px is the header plus everything under the card. */
-    max-width: clamp(240px, (100vh - 520px) * 5 / 7, 100%);
+    display: block; /* as wide as the column, like the fields below */
+    max-width: none;
     max-height: none;
 }
 .composer .flip {
@@ -346,6 +343,58 @@ Phone: one step at a time, picked by data-step on <main>.
 }
 .fields textarea {
     resize: vertical;
+}
+.name-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Desktop: the column is as wide as the screen's height allows, so the card
+   (as wide as the column) and everything under it fit without scrolling.
+   COMPOSER_REST is the header plus the compact controls under the card. */
+@media (min-width: 768px) {
+    .designer {
+        --composer-rest: 380px;
+        grid-template-columns: clamp(260px, min((100vh - var(--composer-rest)) * 5 / 7, 40vw), 420px) minmax(0, 1fr);
+    }
+    .composer #flipTrigger {
+        font-size: 13px;
+        margin-top: 12px;
+        margin-bottom: 2px;
+    }
+    .composer #flipTrigger img.arrow {
+        height: 20px;
+    }
+    .composer .fields,
+    .composer .name-fields,
+    .composer .send-actions {
+        gap: 6px;
+    }
+    .composer .fields {
+        margin-bottom: 6px;
+    }
+    .composer .name-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr; /* to and from side by side */
+    }
+    .composer .form-control {
+        padding: 4px 10px;
+        font-size: 14px;
+    }
+    .composer textarea.form-control {
+        height: 58px;
+        min-height: 58px;
+    }
+    .composer .note-mode .btn,
+    .composer .send-actions .btn {
+        padding: 3px 10px;
+        font-size: 14px;
+    }
+    .composer .send-actions .small {
+        font-size: 12px;
+        line-height: 1.3;
+    }
 }
 .send-actions {
     display: flex;
@@ -433,9 +482,6 @@ Phone: one step at a time, picked by data-step on <main>.
 /* Desktop: four columns of designs, and the card preview takes the room that
    frees up (it grows with the window, from 320px up to 420px wide). */
 @media (min-width: 1024px) {
-    .designer {
-        grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr);
-    }
     .thumb-grid {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }

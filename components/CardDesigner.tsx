@@ -403,8 +403,10 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
 
           {noteMode === "type" ? (
             <>
-              <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
-              <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
+              <div className="name-fields">
+                <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
+                <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
+              </div>
               <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
             </>
           ) : !signedIn ? (
