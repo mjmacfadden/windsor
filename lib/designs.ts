@@ -124,6 +124,7 @@ export const designs: Design[] = [
   { id: "106", file: "congratulations_mcm_cheers", name: "Congratulations - Mid-Century Cheers", categories: ["congratulations"], tags: [], printfulUrl: PRINTFUL_HOME },
   { id: "107", file: "sympathy_mcm_doves", name: "Sympathy - Mid-Century Doves", categories: ["sympathy"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
   { id: "108", file: "christmas_clothes_pin_reindeer", name: "Christmas - Clothespin Reindeer", categories: ["christmas"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "109", file: "valentines_hugging_otters", name: "Valentine's Day - Holding Hands", categories: ["valentines_day"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
