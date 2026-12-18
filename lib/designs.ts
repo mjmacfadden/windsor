@@ -111,6 +111,15 @@ export const designs: Design[] = [
   { id: "93", file: "happy_holidays_snowy_cabin", name: "Happy Holidays - Snowy Cabin", categories: ["happy_holidays"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
   { id: "94", file: "happy_holidays_vintage_cocoa", name: "Happy Holidays - Hot Cocoa", categories: ["happy_holidays"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
   { id: "95", file: "new_year_gold_fireworks", name: "New Year - Gold Fireworks", categories: ["new_year"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "96", file: "valentines_day_love_letters", name: "Valentine's Day - Love Letters", categories: ["valentines_day"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "97", file: "lunar_new_year_lanterns", name: "Lunar New Year - Red Lanterns", categories: ["lunar_new_year"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "98", file: "st_patricks_day_shamrock_wreath", name: "St. Patrick's Day - Shamrock Wreath", categories: ["st_patricks_day"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "99", file: "passover_olive_branches", name: "Passover - Olive Branches", categories: ["passover"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "100", file: "easter_spring_bunny", name: "Easter - Spring Bunny", categories: ["easter"], tags: ["animals","floral","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "101", file: "mothers_day_peony_bouquet", name: "Mother's Day - Peony Bouquet", categories: ["mothers_day"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "102", file: "fathers_day_mountain_morning", name: "Father's Day - Mountain Morning", categories: ["fathers_day"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "103", file: "fourth_of_july_harbor_fireworks", name: "Fourth of July - Harbor Fireworks", categories: ["fourth_of_july"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "104", file: "diwali_glowing_diyas", name: "Diwali - Glowing Diyas", categories: ["diwali"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
@@ -124,12 +133,21 @@ export const occasions: Occasion[] = [
   { id: "just_because", label: "Just because" },
   { id: "sympathy", label: "Sympathy" },
   { id: "holidays", label: "Holidays", sub: [
-    { id: "christmas", label: "Christmas" },
+    { id: "valentines_day", label: "Valentine's Day" },
+    { id: "lunar_new_year", label: "Lunar New Year" },
+    { id: "st_patricks_day", label: "St. Patrick's Day" },
+    { id: "passover", label: "Passover" },
+    { id: "easter", label: "Easter" },
+    { id: "mothers_day", label: "Mother's Day" },
+    { id: "fathers_day", label: "Father's Day" },
+    { id: "fourth_of_july", label: "Fourth of July" },
+    { id: "halloween", label: "Halloween" },
+    { id: "diwali", label: "Diwali" },
+    { id: "thanksgiving", label: "Thanksgiving" },
     { id: "hanukkah", label: "Hanukkah" },
+    { id: "christmas", label: "Christmas" },
     { id: "happy_holidays", label: "Happy Holidays" },
     { id: "new_year", label: "New Year" },
-    { id: "halloween", label: "Halloween" },
-    { id: "thanksgiving", label: "Thanksgiving" },
   ] },
 ];
 
@@ -182,15 +200,44 @@ export function thumbUrl(design: Design): string {
 //  3. Holidays that are out of season, at the back (next one first).
 // Inside each section the newest designs come first.
 
+// Holidays that follow lunar / lunisolar calendars.
+const LUNAR_NEW_YEAR: Record<number, string> = {
+  2025: "01-29", 2026: "02-17", 2027: "02-06", 2028: "01-26", 2029: "02-13", 2030: "02-03",
+};
+const PASSOVER_START: Record<number, string> = {
+  2025: "04-12", 2026: "04-01", 2027: "04-21", 2028: "04-10", 2029: "03-30", 2030: "04-17",
+};
+const DIWALI: Record<number, string> = {
+  2025: "10-20", 2026: "11-08", 2027: "10-29", 2028: "10-17", 2029: "11-05", 2030: "10-26",
+};
 // First night of Hanukkah, which moves around with the Hebrew calendar.
 const HANUKKAH_START: Record<number, string> = {
   2025: "12-14", 2026: "12-04", 2027: "12-24", 2028: "12-12", 2029: "12-01", 2030: "12-20",
 };
 
-// Thanksgiving (US): the fourth Thursday of November.
-function thanksgiving(year: number): Date {
-  const first = new Date(Date.UTC(year, 10, 1)).getUTCDay(); // 0 = Sunday
-  return new Date(Date.UTC(year, 10, 1 + ((4 - first + 7) % 7) + 21));
+// The nth occurrence of a weekday (0 = Sunday … 6 = Saturday) in a month (0-indexed).
+function nthWeekday(year: number, monthIndex: number, weekday: number, n: number): Date {
+  const first = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
+  return new Date(Date.UTC(year, monthIndex, 1 + ((weekday - first + 7) % 7) + (n - 1) * 7));
+}
+
+// Western Easter Sunday (Anonymous Gregorian algorithm).
+function easter(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const dayOfMonth = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, dayOfMonth));
 }
 
 const day = (year: number, monthDay: string) => new Date(`${year}-${monthDay}T00:00:00Z`);
@@ -199,12 +246,27 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // When each seasonal section is on the shelves in a given year: from `start`
 // through `end`, the day it's for.
 function seasons(year: number): { id: string; start: Date; end: Date }[] {
+  const lunarNewYear = LUNAR_NEW_YEAR[year] ? day(year, LUNAR_NEW_YEAR[year]) : day(year, "02-01");
+  const passover = PASSOVER_START[year] ? day(year, PASSOVER_START[year]) : day(year, "04-10");
+  const easterDay = easter(year);
+  const mothersDay = nthWeekday(year, 4, 0, 2);   // 2nd Sunday of May
+  const fathersDay = nthWeekday(year, 5, 0, 3);   // 3rd Sunday of June
+  const diwali = DIWALI[year] ? day(year, DIWALI[year]) : day(year, "10-28");
+  const turkeyDay = nthWeekday(year, 10, 4, 4);   // 4th Thursday of November
   const hanukkah = HANUKKAH_START[year] ? day(year, HANUKKAH_START[year]) : day(year, "12-10");
-  const turkeyDay = thanksgiving(year);
   return [
     { id: "new_year", start: day(year - 1, "12-15"), end: day(year, "01-05") },
+    { id: "lunar_new_year", start: new Date(lunarNewYear.getTime() - 30 * DAY_MS), end: new Date(lunarNewYear.getTime() + 3 * DAY_MS) },
+    { id: "valentines_day", start: day(year, "01-15"), end: day(year, "02-14") },
+    { id: "st_patricks_day", start: day(year, "02-18"), end: day(year, "03-17") },
+    { id: "passover", start: new Date(passover.getTime() - 30 * DAY_MS), end: new Date(passover.getTime() + 7 * DAY_MS) },
+    { id: "easter", start: new Date(easterDay.getTime() - 30 * DAY_MS), end: easterDay },
+    { id: "mothers_day", start: new Date(mothersDay.getTime() - 30 * DAY_MS), end: mothersDay },
     { id: "graduation", start: day(year, "04-15"), end: day(year, "06-30") },
+    { id: "fathers_day", start: new Date(fathersDay.getTime() - 30 * DAY_MS), end: fathersDay },
+    { id: "fourth_of_july", start: day(year, "06-15"), end: day(year, "07-04") },
     { id: "halloween", start: day(year, "09-15"), end: day(year, "10-31") },
+    { id: "diwali", start: new Date(diwali.getTime() - 30 * DAY_MS), end: new Date(diwali.getTime() + 2 * DAY_MS) },
     { id: "thanksgiving", start: day(year, "11-01"), end: turkeyDay },
     { id: "hanukkah", start: new Date(hanukkah.getTime() - 30 * DAY_MS), end: new Date(hanukkah.getTime() + 7 * DAY_MS) },
     { id: "christmas", start: day(year, "11-01"), end: day(year, "12-25") },
