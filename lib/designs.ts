@@ -120,6 +120,10 @@ export const designs: Design[] = [
   { id: "102", file: "fathers_day_mountain_morning", name: "Father's Day - Mountain Morning", categories: ["fathers_day"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
   { id: "103", file: "fourth_of_july_harbor_fireworks", name: "Fourth of July - Harbor Fireworks", categories: ["fourth_of_july"], tags: ["scenic"], printfulUrl: PRINTFUL_HOME },
   { id: "104", file: "diwali_glowing_diyas", name: "Diwali - Glowing Diyas", categories: ["diwali"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "105", file: "birthday_mcm_atomic_cake", name: "Birthday - Mid-Century Cake", categories: ["birthday"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "106", file: "congratulations_mcm_cheers", name: "Congratulations - Mid-Century Cheers", categories: ["congratulations"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "107", file: "sympathy_mcm_doves", name: "Sympathy - Mid-Century Doves", categories: ["sympathy"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
+  { id: "108", file: "christmas_clothes_pin_reindeer", name: "Christmas - Clothespin Reindeer", categories: ["christmas"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
