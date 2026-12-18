@@ -484,7 +484,7 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
           </div>
           {!signedIn && (
             <p className="small text-muted my-0">
-              <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
+              <Link href="/signin" className="text-muted">Sign in</Link> to get a short link, save the cards you send and keep your favorites.
             </p>
           )}
           <a href={design?.printfulUrl ?? PRINTFUL_HOME} target="_blank" rel="noreferrer" className="btn btn-outline-secondary w-100 paper-copy">
