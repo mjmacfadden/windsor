@@ -189,7 +189,7 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
             Cancel
           </button>
           <span>Handwritten note</span>
-          <button type="button" className="btn btn-link btn-sm back-link fw-semibold" onClick={applyNote} disabled={!ink || ink === "none" || !!stream}>
+          <button type="button" className="btn btn-secondary btn-sm use-it" onClick={applyNote} disabled={!ink || ink === "none" || !!stream}>
             Use it
           </button>
         </div>
@@ -268,29 +268,37 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
               <div className="lab-card" />
             )}
 
-            <div className="arrange-controls">
-              <span className="small">Pen color</span>
-              <div className="ink-row" role="group" aria-label="Pen color">
-                {PENS.map((p) => (
-                  <button
-                    key={p.hex}
-                    type="button"
-                    className={`btn btn-sm rounded-pill chip ${pen === p.hex ? "btn-secondary" : "btn-outline-secondary"}`}
-                    onClick={() => setPen(p.hex)}
+            <div className="arrange-controls tool-grid">
+              <div>
+                <span className="small">Pen color</span>
+                <div className="ink-row" role="group" aria-label="Pen color">
+                  {PENS.map((p) => (
+                    <button
+                      key={p.hex}
+                      type="button"
+                      className={`pen-dot ${pen === p.hex ? "active" : ""}`}
+                      style={{ background: p.hex }}
+                      onClick={() => setPen(p.hex)}
+                      aria-label={p.label}
+                      aria-pressed={pen === p.hex}
+                      title={p.label}
+                    />
+                  ))}
+                  <label
+                    className={`pen-dot custom-pen ${!isPreset ? "active" : "rainbow"}`}
+                    style={!isPreset ? { background: pen } : undefined}
+                    title="Any color"
                   >
-                    <span className="swatch" style={{ background: p.hex }} /> {p.label}
-                  </button>
-                ))}
-                <label className={`btn btn-sm rounded-pill chip custom-pen ${!isPreset ? "btn-secondary" : "btn-outline-secondary"}`}>
-                  <span className="swatch rainbow" style={!isPreset ? { background: pen } : undefined} /> Custom
-                  <input type="color" value={pen} onChange={(e) => setPen(e.target.value)} aria-label="Choose any pen color" />
-                </label>
+                    <input type="color" value={pen} onChange={(e) => setPen(e.target.value)} aria-label="Choose any pen color" />
+                  </label>
+                </div>
               </div>
 
-              <label className="small mt-2" htmlFor="sensitivity">
-                Ink strength {sensitivity}
-              </label>
-              <input
+              <div>
+                <label className="small" htmlFor="sensitivity">
+                  Ink strength {sensitivity}
+                </label>
+                <input
                 id="sensitivity"
                 type="range"
                 className="form-range"
@@ -299,13 +307,10 @@ export default function HandwritingCapture({ open, onUse, onClose, ref }: Props)
                 step={1}
                 value={sensitivity}
                 onChange={(e) => setSensitivity(Number(e.target.value))}
-              />
-              <p className="hint">Slide right if strokes look broken or faint; left if gray smudges show up.</p>
+                />
+              </div>
+              <p className="hint tool-hint">Ink strength: right if strokes look faint, left if smudges show.</p>
             </div>
-
-            <button type="button" className="btn btn-secondary w-100 mt-3" onClick={applyNote} disabled={!ink || ink === "none"}>
-              Use this note
-            </button>
           </>
         )}
       </div>
