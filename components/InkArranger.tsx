@@ -118,13 +118,14 @@ export default function InkArranger({ src, view, onChange }: Props) {
           <img src={src} alt="Your handwriting, cleaned up" draggable={false} />
         </div>
       </div>
-      <p className="hint text-center">Drag to move · pinch or scroll to zoom · twist with two fingers to rotate</p>
+      <p className="hint text-center">Drag to move · pinch or scroll to zoom · twist to rotate</p>
 
-      <div className="arrange-controls">
-        <label className="small" htmlFor="zoom">
-          Zoom {Math.round(view.scale * 100)}%
-        </label>
-        <input
+      <div className="arrange-controls tool-grid">
+        <div>
+          <label className="small" htmlFor="zoom">
+            Zoom {Math.round(view.scale * 100)}%
+          </label>
+          <input
           id="zoom"
           type="range"
           className="form-range"
@@ -133,11 +134,13 @@ export default function InkArranger({ src, view, onChange }: Props) {
           step={1}
           value={Math.round(view.scale * 100)}
           onChange={(e) => onChange({ ...view, scale: Number(e.target.value) / 100 })}
-        />
-        <label className="small" htmlFor="rotate">
-          Rotate {Math.round(view.rotate)}°
-        </label>
-        <input
+          />
+        </div>
+        <div>
+          <label className="small" htmlFor="rotate">
+            Rotate {Math.round(view.rotate)}°
+          </label>
+          <input
           id="rotate"
           type="range"
           className="form-range"
@@ -146,7 +149,8 @@ export default function InkArranger({ src, view, onChange }: Props) {
           step={1}
           value={Math.round(view.rotate)}
           onChange={(e) => onChange({ ...view, rotate: Number(e.target.value) })}
-        />
+          />
+        </div>
       </div>
     </>
   );

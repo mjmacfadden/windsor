@@ -775,7 +775,7 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
 /* Camera */
 .viewfinder {
     position: relative;
-    width: min(100%, 56vh); /* 56vh wide = 70vh tall at 4:5, so it fits the screen */
+    width: min(100%, (100dvh - 230px) * 5 / 7); /* fits the screen with the buttons below */
     margin: 0 auto 12px;
     border-radius: 12px;
     overflow: hidden;
@@ -806,7 +806,8 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     display: flex;
     align-items: center;
     justify-content: center;
-    width: min(100%, 47vh); /* about the same height as before the 5 × 7 switch */
+    /* As big as fits: the screen's height minus the panel's header, buttons and tools. */
+    width: min(100%, (100dvh - 250px) * 5 / 7);
     margin: 0 auto;
 }
 .lab-card.arrange {
@@ -864,6 +865,73 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
 .custom-pen {
     position: relative;
     overflow: hidden;
+}
+
+/* The handwriting tools, two to a row so the card can stay large. */
+.hw-overlay {
+    padding: 12px;
+}
+.hw-panel {
+    padding: 6px 16px 12px;
+}
+.hw-header {
+    margin-bottom: 6px;
+}
+.hw-header .use-it {
+    color: #fff;
+    padding: 2px 12px;
+}
+.hw-panel .lab-actions {
+    margin-bottom: 8px;
+}
+.hw-panel .lab-actions .btn-sm {
+    padding: 2px 10px;
+    font-size: 13px;
+}
+.hw-panel .hint {
+    margin: 4px 0 2px;
+}
+.tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    row-gap: 2px;
+    max-width: none;
+    margin-top: 2px;
+}
+.tool-grid .small {
+    display: block;
+    font-size: 12px;
+    color: #6c757d;
+}
+.tool-grid .form-range {
+    height: 22px;
+}
+.tool-grid .tool-hint {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin: 0;
+}
+.ink-row {
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 0;
+    height: 22px;
+}
+.pen-dot {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #ced4da;
+    cursor: pointer;
+}
+.pen-dot.active {
+    box-shadow: 0 0 0 2px #6c757d;
+}
+.pen-dot.rainbow {
+    background: conic-gradient(#e33, #e93, #ed3, #3c5, #39e, #83e, #e33);
 }
 .custom-pen input[type="color"] {
     /* invisible, but covering the chip, so tapping it opens the color picker */
