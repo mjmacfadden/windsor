@@ -53,6 +53,29 @@ function writeLocalFavorites(ids: string[] | null) {
   localListeners.forEach((l) => l());
 }
 
+// The card being written (design, To, From, message) is kept in this browser's
+// storage, not in the address bar, so a refresh brings it back without the
+// message ending up in the browser's history. The address bar shows only the
+// design, e.g. /?imageId=50.
+const DRAFT_KEY = "card-draft";
+type Draft = { designId?: string; to: string; from: string; message: string };
+function readDraftText(): string | null {
+  try {
+    return localStorage.getItem(DRAFT_KEY);
+  } catch {
+    return null; // storage turned off
+  }
+}
+function writeDraft(draft: Draft) {
+  try {
+    if (!draft.to && !draft.from && !draft.message) localStorage.removeItem(DRAFT_KEY);
+    else localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // storage full or turned off: the draft just isn't kept
+  }
+}
+const noChanges = () => () => {}; // the draft is only read once, when the page opens
+
 type Step = "pick" | "write";
 
 type Props = {
@@ -69,7 +92,32 @@ type Props = {
   today: string;
 };
 
-export default function CardDesigner({ initial, signedIn, accountFavorites, editing, today }: Props) {
+// Opens the card maker with the saved draft when the page itself names no
+// card text (a link with a message, or editing a sent card, wins).
+// The server can't see the draft, so it renders without it; the browser then
+// opens the card maker again with it (the `key` change starts it fresh).
+export default function CardDesigner(props: Props) {
+  const draftText = useSyncExternalStore(noChanges, readDraftText, () => null);
+  const { initial, editing } = props;
+  const pageHasText = Boolean(initial.to || initial.from || initial.message);
+  let draft: Draft | null = null;
+  if (draftText && !editing && !pageHasText) {
+    try {
+      const saved = JSON.parse(draftText) as Partial<Draft>;
+      draft = {
+        designId: initial.designId || saved.designId, // a design in the link wins
+        to: saved.to ?? "",
+        from: saved.from ?? "",
+        message: saved.message ?? "",
+      };
+    } catch {
+      draft = null;
+    }
+  }
+  return <CardMaker key={draft ? "draft" : "page"} {...props} initial={draft ?? initial} />;
+}
+
+function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Props) {
   // The designs in drug-store aisle order, each with the words a search can match.
   const catalog = useMemo(
     () => aisleOrder(designs, today).map((d) => ({ design: d, text: searchText(d) })),
@@ -145,14 +193,20 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
     }
   }
 
-  // ----- Keep the address bar in step with the card, like the original site did.
-  // (When editing a sent card the address stays /?edit=<id>.)
+  // ----- The address bar shows the chosen design; the text is kept as a draft
+  // in this browser (see DRAFT_KEY). When editing a sent card neither changes:
+  // the address stays /?edit=<id>.
+  // The draft is saved only once something has changed, so a page that opens
+  // empty (before the saved draft is read) never wipes it out.
+  const changed = useRef(false);
   useEffect(() => {
     if (editing) return;
-    const blank = !designId && !to && !from && !message;
-    const url = blank ? "/" : `/?${cardQuery({ designId, to, from, message }, false)}`;
-    window.history.replaceState(null, "", url);
-  }, [designId, to, from, message, editing]);
+    window.history.replaceState(null, "", designId ? `/?imageId=${encodeURIComponent(designId)}` : "/");
+    const same =
+      designId === getDesign(initial.designId)?.id && to === initial.to && from === initial.from && message === initial.message;
+    if (!same) changed.current = true;
+    if (changed.current) writeDraft({ designId, to, from, message });
+  }, [designId, to, from, message, editing, initial]);
 
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -430,7 +484,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
           </div>
           {!signedIn && (
             <p className="small text-muted my-0">
-              <Link href="/signin" className="text-muted">Sign in</Link> to save the cards you send and keep your favorites on every device.
+              <Link href="/signin" className="text-muted">Sign in</Link> to get a short link, save the cards you send and keep your favorites.
             </p>
           )}
           <a href={design?.printfulUrl ?? PRINTFUL_HOME} target="_blank" rel="noreferrer" className="btn btn-outline-secondary w-100 paper-copy">
