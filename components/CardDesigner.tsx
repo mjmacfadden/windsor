@@ -385,7 +385,7 @@ export default function CardDesigner({ initial, signedIn, accountFavorites, edit
               aria-pressed={noteMode === "type"}
               onClick={() => setNoteMode("type")}
             >
-              <i className="bi bi-fonts" /> Type it
+              <i className="bi bi-keyboard" /> Type it
             </button>
             <button
               type="button"
