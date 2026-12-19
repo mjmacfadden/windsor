@@ -436,33 +436,118 @@ Phone: one step at a time, picked by data-step on <main>.
     padding-left: 34px;
     border-radius: 999px;
 }
-.chip-row {
+/* Filters: Occasion ▾  Style ▾  For ▾  ☆, on one line under the search. */
+.filter-bar {
     display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
+}
+.filter-menu {
+    position: relative;
+}
+.filter-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    border: 1px solid #d5d7d9;
+    border-radius: 999px;
+    background: #fff;
+    color: #3d4043;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.filter-btn:hover {
+    border-color: #9a9da0;
+}
+.filter-btn.active {
+    background: #3d4043;
+    border-color: #3d4043;
+    color: #fff;
+}
+.filter-open,
+.filter-clear {
+    height: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+}
+.filter-open {
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
-    margin-bottom: 6px;
+    padding: 0 14px;
 }
-.chip-row.sub {
-    padding-left: 12px;
-    border-left: 2px solid #e5e5e5;
+.filter-btn.active .filter-open {
+    padding-right: 4px;
 }
-/* Wider screens: when a row of chips needs two lines, split them evenly
-   (4 + 3, not 6 + 1). Balancing works on lines of text, so the chips flow
-   as inline blocks here instead of flex items. Phones scroll the rows sideways. */
-@media (min-width: 768px) {
-    .chip-row {
-        display: block;
-        text-wrap: balance;
-        margin-bottom: 0;
-    }
-    .chip-row > .chip {
-        margin: 0 6px 6px 0;
-        vertical-align: top;
-    }
+.filter-open .bi-chevron-down {
+    font-size: 10px;
+    opacity: .6;
 }
-.chip {
-    font-size: 12px !important;
-    padding: 2px 12px !important;
+.filter-clear {
+    padding: 0 10px 0 2px;
+    font-size: 16px;
+    opacity: .8;
+}
+.filter-star {
+    gap: 5px;
+    padding: 0 14px;
+}
+.filter-star:not(.active) .bi-star {
+    color: #8F9294;
+}
+/* The open list, hanging under its button. */
+.filter-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    min-width: 220px;
+    max-height: min(420px, 60vh);
+    overflow-y: auto;
+    padding: 6px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .16), 0 0 0 1px rgb(0 0 0 / .05);
+}
+.filter-list-title {
+    display: none;
+}
+.filter-backdrop {
+    display: none;
+}
+.filter-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: #3d4043;
+    font-size: 14px;
+    text-align: left;
+}
+.filter-item:hover:not(:disabled) {
+    background: #f2f3f4;
+}
+.filter-item.indent {
+    padding-left: 24px;
+}
+.filter-item:disabled {
+    opacity: .35;
+}
+.filter-item .bi-check2 {
+    font-size: 15px;
+}
+.filter-count {
+    color: #8F9294;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
 }
 .result-count {
     text-align: left;
@@ -553,22 +638,68 @@ Phone: one step at a time, picked by data-step on <main>.
         font-size: 20px;
         margin: 4px 0 10px;
     }
-    .chip-row {
+    /* Phones: the filter buttons stay on one line, scrolling sideways if a
+       long choice makes them too wide. */
+    .filter-bar {
         flex-wrap: nowrap;
+        gap: 6px;
         overflow-x: auto;
         scrollbar-width: none;
-        margin: 0 -12px 6px;
-        padding: 0 12px;
+        margin: 0 -12px;
+        padding: 0 12px 2px;
     }
-    .chip-row::-webkit-scrollbar {
+    .filter-bar::-webkit-scrollbar {
         display: none;
     }
-    .chip-row.sub {
-        border-left: none;
-        padding-left: 12px;
-    }
-    .chip {
+    .filter-menu,
+    .filter-star {
         flex: 0 0 auto;
+    }
+    .filter-open {
+        gap: 3px;
+        padding: 0 9px;
+    }
+    /* Phones: just the star, so all five buttons fit. */
+    .filter-star {
+        width: 32px;
+        justify-content: center;
+        padding: 0;
+    }
+    .filter-star-label {
+        display: none;
+    }
+    /* Phones: the list slides up from the bottom, over a dimmed page. */
+    .filter-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: rgb(0 0 0 / .35);
+    }
+    .filter-list {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 31;
+        max-height: 70vh;
+        padding: 8px 12px calc(16px + env(safe-area-inset-bottom));
+        border-radius: 16px 16px 0 0;
+        animation: sheet-up .18s ease-out;
+    }
+    .filter-list-title {
+        display: block;
+        margin: 6px 10px 8px;
+        font-weight: 600;
+        font-size: 15px;
+    }
+    .filter-item {
+        padding: 11px 10px;
+        font-size: 15px;
+    }
+    @keyframes sheet-up {
+        from { transform: translateY(100%); }
     }
     .thumb-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
