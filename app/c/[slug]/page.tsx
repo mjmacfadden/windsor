@@ -2,13 +2,15 @@
 // [slug] in the folder name makes this a dynamic route; the id arrives in `params`.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSentCard } from "@/lib/data";
+import { auth } from "@/auth";
+import { getSentCard, isCardSaved } from "@/lib/data";
 import { getDesign, imageUrl } from "@/lib/designs";
 import CardViewer from "@/components/CardViewer";
+import SaveCardButton from "@/components/SaveCardButton";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
   const card = await getSentCard((await params).slug);
-  if (!card) return {};
+  if (!card || card.deletedAt) return {};
   return {
     title: card.fromName ? `A card from ${card.fromName} · Windsor Greetings` : "Windsor Greetings",
     openGraph: { images: [imageUrl(getDesign(card.designId))] },
@@ -18,6 +20,12 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
 export default async function SentCardPage({ params }: PageProps<"/c/[slug]">) {
   const card = await getSentCard((await params).slug);
   if (!card) notFound();
+  // Whoever opens the card can keep it in their card box, unless they sent it.
+  const userId = (await auth())?.user?.id;
+  const ownCard = !!userId && userId === card.userId;
+  const saved = !!userId && !ownCard && (await isCardSaved(userId, card.id));
+  // A card its sender deleted opens only for the people who kept it.
+  if (card.deletedAt && !saved) notFound();
   return (
     <CardViewer
       imageSrc={imageUrl(getDesign(card.designId))}
@@ -25,6 +33,7 @@ export default async function SentCardPage({ params }: PageProps<"/c/[slug]">) {
       from={card.fromName}
       message={card.message}
       handwritingSrc={card.handwritingUrl}
+      saveButton={ownCard ? null : <SaveCardButton cardId={card.id} signedIn={!!userId} initiallySaved={saved} senderDeleted={!!card.deletedAt} />}
     />
   );
 }

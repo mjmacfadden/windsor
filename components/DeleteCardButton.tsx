@@ -1,6 +1,7 @@
 "use client";
 // The trash button in My cards. Asks first, because deleting also breaks the
-// link the card was sent with, and it can't be undone.
+// link the card was sent with, and it can't be undone. Anyone who kept the
+// card in their card box still has it.
 import { deleteSentCard } from "@/app/actions";
 
 export default function DeleteCardButton({ id }: { id: string }) {
@@ -8,7 +9,7 @@ export default function DeleteCardButton({ id }: { id: string }) {
     <form
       action={deleteSentCard}
       onSubmit={(e) => {
-        if (!window.confirm("Delete this card? Its link will stop working for anyone you sent it to. This can't be undone.")) {
+        if (!window.confirm("Delete this card? It leaves your list and its link stops working. Anyone who saved it to their card box keeps it. This can't be undone.")) {
           e.preventDefault();
         }
       }}

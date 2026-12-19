@@ -1,8 +1,8 @@
-// "My cards": the signed-in user's sent cards and favorites.
+// "My cards": the cards the signed-in user kept (card box), sent, and starred.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getFavoriteIds, listSentCards } from "@/lib/data";
+import { getFavoriteIds, listSavedCards, listSentCards } from "@/lib/data";
 import { getDesign, imageUrl, thumbUrl } from "@/lib/designs";
 import { signOutAction } from "@/app/actions";
 import CopyLinkButton from "@/components/CopyLinkButton";
@@ -15,7 +15,11 @@ export default async function AccountPage() {
   const userId = session?.user?.id;
   if (!userId) redirect("/signin?callbackUrl=/account");
 
-  const [cards, favoriteIds] = await Promise.all([listSentCards(userId), getFavoriteIds(userId)]);
+  const [cards, kept, favoriteIds] = await Promise.all([
+    listSentCards(userId),
+    listSavedCards(userId),
+    getFavoriteIds(userId),
+  ]);
   const favoriteDesigns = favoriteIds.map(getDesign).filter((d) => d !== undefined);
 
   return (
@@ -31,7 +35,25 @@ export default async function AccountPage() {
           </form>
         </div>
 
-        <h2 className="h6 mt-4">Sent cards</h2>
+        <h2 className="h6 mt-4" id="card-box">Card box</h2>
+        {kept.length === 0 ? (
+          <p className="small text-muted">
+            Cards people send you can be kept here. Open one and press <em>Save to my card box</em>.
+          </p>
+        ) : (
+          <div className="card-box">
+            {kept.map(({ card }) => (
+              <Link key={card.id} href={`/c/${card.id}`} className="card-box-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageUrl(getDesign(card.designId))} alt="" />
+                <span className="card-box-from">{card.fromName ? `From ${card.fromName}` : "A card for you"}</span>
+                <span className="card-box-date">{card.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <h2 className="h6 mt-5">Sent cards</h2>
         {cards.length === 0 ? (
           <p className="small text-muted">
             Nothing yet. <Link href="/">Make a card</Link> and press Share: it will show up here.

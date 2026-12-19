@@ -3,12 +3,12 @@
 // like ordinary async functions. Next.js turns each call into a POST request.
 // Never trust the arguments: check who is signed in and validate input here.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { auth, currentUserId, signIn, signOut } from "@/auth";
 import { db } from "@/db";
-import { favorites, sentCards } from "@/db/schema";
+import { favorites, savedCards, sentCards } from "@/db/schema";
 import { getDesign } from "@/lib/designs";
 import { getFavoriteIds } from "@/lib/data";
 import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
@@ -104,7 +104,7 @@ export async function updateSentCard(id: string, input: CardUpdate): Promise<voi
   const [card] = await db
     .select()
     .from(sentCards)
-    .where(and(eq(sentCards.id, id), eq(sentCards.userId, userId)))
+    .where(and(eq(sentCards.id, id), eq(sentCards.userId, userId), isNull(sentCards.deletedAt)))
     .limit(1);
   if (!card) throw new Error("That card isn't yours to change.");
 
@@ -139,15 +139,53 @@ export async function updateSentCard(id: string, input: CardUpdate): Promise<voi
   revalidatePath(`/c/${id}`);
 }
 
+// Deleting a card someone kept in their card box only hides it (see
+// `deletedAt` in db/schema.ts): one person's tidying up shouldn't take away
+// another's keepsake. A card nobody kept is erased.
 export async function deleteSentCard(formData: FormData): Promise<void> {
   const userId = await requireUserId();
   const id = String(formData.get("id") ?? "");
   // The userId check means people can only delete their own cards.
-  const [deleted] = await db
+  const mine = and(eq(sentCards.id, id), eq(sentCards.userId, userId), isNull(sentCards.deletedAt));
+  const [kept] = await db.select({ cardId: savedCards.cardId }).from(savedCards).where(eq(savedCards.cardId, id)).limit(1);
+  if (kept) {
+    await db.update(sentCards).set({ deletedAt: new Date() }).where(mine);
+  } else {
+    const [deleted] = await db.delete(sentCards).where(mine).returning({ handwritingUrl: sentCards.handwritingUrl });
+    if (deleted?.handwritingUrl) await removeHandwriting(deleted.handwritingUrl);
+  }
+  revalidatePath("/account");
+  revalidatePath(`/c/${id}`);
+}
+
+// Erases a card its sender deleted once no card box holds it anymore.
+async function eraseIfUnkept(cardId: string): Promise<void> {
+  const [erased] = await db
     .delete(sentCards)
-    .where(and(eq(sentCards.id, id), eq(sentCards.userId, userId)))
+    .where(
+      and(
+        eq(sentCards.id, cardId),
+        isNotNull(sentCards.deletedAt),
+        sql`not exists (select 1 from ${savedCards} where ${savedCards.cardId} = ${cardId})`,
+      ),
+    )
     .returning({ handwritingUrl: sentCards.handwritingUrl });
-  if (deleted?.handwritingUrl) await removeHandwriting(deleted.handwritingUrl);
+  if (erased?.handwritingUrl) await removeHandwriting(erased.handwritingUrl);
+}
+
+// ----- Card box: cards someone received and kept ---------------------------
+
+export async function setCardSaved(cardId: string, saved: boolean): Promise<void> {
+  const userId = await requireUserId();
+  if (saved) {
+    const [card] = await db.select({ userId: sentCards.userId }).from(sentCards).where(and(eq(sentCards.id, cardId), isNull(sentCards.deletedAt))).limit(1);
+    if (!card) throw new Error("That card no longer exists.");
+    if (card.userId === userId) throw new Error("This is a card you sent.");
+    await db.insert(savedCards).values({ userId, cardId }).onConflictDoNothing();
+  } else {
+    await db.delete(savedCards).where(and(eq(savedCards.userId, userId), eq(savedCards.cardId, cardId)));
+    await eraseIfUnkept(cardId);
+  }
   revalidatePath("/account");
 }
 
