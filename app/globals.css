@@ -288,6 +288,14 @@ ADDED IN THE NEXT.JS VERSION
     margin: 0 auto;
     text-align: left;
 }
+.legal-page h2 {
+    margin-top: 1.6rem;
+}
+.legal-page p,
+.legal-page li {
+    font-size: 14px;
+    line-height: 1.6;
+}
 .sent-card {
     display: flex;
     gap: 14px;

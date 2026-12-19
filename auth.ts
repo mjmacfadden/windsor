@@ -32,7 +32,11 @@ const emailProvider = process.env.AUTH_RESEND_KEY
     });
 
 const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-const providers: Provider[] = googleEnabled ? [emailProvider, Google] : [emailProvider];
+// Someone who first signed in by email link can later use "Continue with Google"
+// with the same address and land in the same account (instead of an error).
+// Safe with Google, which only hands over addresses it has verified.
+const google = Google({ allowDangerousEmailAccountLinking: true });
+const providers: Provider[] = googleEnabled ? [emailProvider, google] : [emailProvider];
 
 // Read by the sign-in page to decide which options to show.
 export const enabledProviders = {

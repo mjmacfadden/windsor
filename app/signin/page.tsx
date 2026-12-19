@@ -1,4 +1,5 @@
 // Sign in, which is also how an account is created: the first sign-in makes one.
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, enabledProviders } from "@/auth";
 import { signInWithEmail, signInWithGoogle } from "@/app/actions";
@@ -43,6 +44,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           <input id="email" name="email" type="email" required className="form-control mb-2" placeholder="you@example.com" autoComplete="email" />
           <button className="btn btn-secondary w-100">Email me a sign-in link</button>
         </form>
+        <p className="small text-muted mt-3">
+          <Link href="/privacy">How we handle your information</Link>
+        </p>
       </div>
     </main>
   );
