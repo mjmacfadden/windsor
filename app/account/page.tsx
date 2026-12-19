@@ -9,6 +9,7 @@ import CopyLinkButton from "@/components/CopyLinkButton";
 import DeleteCardButton from "@/components/DeleteCardButton";
 import DeleteAccountButton from "@/components/DeleteAccountButton";
 import YourNameForm from "@/components/YourNameForm";
+import { isAdmin } from "@/lib/admin";
 
 export const metadata = { title: "My cards · Windsor Greetings" };
 
@@ -17,11 +18,12 @@ export default async function AccountPage() {
   const userId = session?.user?.id;
   if (!userId) redirect("/signin?callbackUrl=/account");
 
-  const [cards, kept, favoriteIds, name] = await Promise.all([
+  const [cards, kept, favoriteIds, name, admin] = await Promise.all([
     listSentCards(userId),
     listSavedCards(userId),
     getFavoriteIds(userId),
     getUserName(userId),
+    isAdmin(),
   ]);
   const favoriteDesigns = favoriteIds.map(getDesign).filter((d) => d !== undefined);
 
@@ -31,7 +33,15 @@ export default async function AccountPage() {
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
             <h1 className="h4 mb-0">My cards</h1>
-            <p className="small text-muted mb-0">{session.user?.email}</p>
+            <p className="small text-muted mb-0">
+              {session.user?.email}
+              {admin && (
+                <>
+                  {" · "}
+                  <Link href="/admin">Admin</Link>
+                </>
+              )}
+            </p>
           </div>
           <form action={signOutAction}>
             <button className="btn btn-sm btn-outline-secondary">Sign out</button>

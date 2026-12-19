@@ -16,8 +16,8 @@ export default function PrivacyPage() {
 
         <p>
           Windsor Greetings lets you send digital greeting cards. This page says what we keep about you, why, and
-          how to have it removed. We don&rsquo;t sell your information, show ads, or use tracking or analytics
-          tools.
+          how to have it removed. We don&rsquo;t sell your information, show ads, or use outside tracking or
+          analytics tools.
         </p>
 
         <h2 className="h6">Without an account</h2>
@@ -45,6 +45,20 @@ export default function PrivacyPage() {
             <strong>A sign-in cookie</strong> that keeps you signed in. It&rsquo;s the only cookie we use.
           </li>
         </ul>
+
+        <h2 className="h6">Counting cards</h2>
+        <p>
+          To see how the site is used, we keep daily totals: how many cards were started, shared and opened that
+          day, and with which designs. These are just numbers. They aren&rsquo;t linked to you, your account or
+          your device.
+        </p>
+
+        <h2 className="h6">Reporting a card</h2>
+        <p>
+          If you <Link href="/report">report a card</Link>, we keep the card&rsquo;s link, your reason and note,
+          and your email if you give it, so we can review the card and reply. We look at a card&rsquo;s contents
+          only when it&rsquo;s reported, and may delete cards that are abusive, threatening or spam.
+        </p>
 
         <h2 className="h6">Cards someone saved</h2>
         <p>

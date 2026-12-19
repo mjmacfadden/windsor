@@ -1,6 +1,7 @@
 "use client";
 // What the recipient sees: just the card, starting on the front.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { countCard } from "@/app/actions";
 import Link from "next/link";
 import FlipCard from "./FlipCard";
 
@@ -12,10 +13,18 @@ type Props = {
   handwritingSrc?: string | null;
   // Shown under the card: "Save to my card box", or nothing on your own cards.
   saveButton?: React.ReactNode;
+  // The design, to count this as a card read (left out when the sender opens their own).
+  countReadOf?: string;
 };
 
-export default function CardViewer({ saveButton, ...props }: Props) {
+export default function CardViewer({ saveButton, countReadOf, ...props }: Props) {
   const [flipped, setFlipped] = useState(false);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (!countReadOf || counted.current) return;
+    counted.current = true;
+    countCard("read", countReadOf).catch(() => {});
+  }, [countReadOf]);
   return (
     <main className="container py-3">
       <div className="row">

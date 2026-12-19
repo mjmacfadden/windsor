@@ -30,7 +30,7 @@ import {
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
 import { copyText } from "@/lib/clipboard";
-import { importFavorites, saveCard, saveHandwrittenCard, setFavorite, updateSentCard } from "@/app/actions";
+import { countCard, importFavorites, saveCard, saveHandwrittenCard, setFavorite, updateSentCard } from "@/app/actions";
 
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
@@ -218,6 +218,18 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
     if (changed.current) writeDraft({ designId, to, from, message });
   }, [designId, to, from, message, editing, initial]);
 
+  // ----- Anonymous counts for the admin graph: a card is "made" the first time
+  // someone writes on it (once per visit), "shared" each time a new link goes out.
+  const madeCounted = useRef(false);
+  useEffect(() => {
+    if (editing || madeCounted.current || !designId) return;
+    const wrote = to !== initial.to || from !== initial.from || message !== initial.message || !!handwriting;
+    if (!wrote) return;
+    madeCounted.current = true;
+    countCard("made", designId).catch(() => {});
+  }, [designId, to, from, message, handwriting, editing, initial]);
+  const sharedLinks = useRef(new Set<string>());
+
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setter(e.target.value);
@@ -307,6 +319,10 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
       return;
     } else {
       url = `${window.location.origin}/?${cardQuery({ designId, to, from, message }, true)}`;
+    }
+    if (designId && !sharedLinks.current.has(url)) {
+      sharedLinks.current.add(url);
+      countCard("shared", designId).catch(() => {});
     }
 
     const isMobile = /Mobi|Android/i.test(navigator.userAgent);
