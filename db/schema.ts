@@ -87,9 +87,9 @@ export const sentCards = pgTable(
   "sent_cards",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    // Who sent it. Empty once the sender deletes their account: by then the
+    // card only lives on in the card boxes of people who saved it.
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     designId: text("design_id").notNull(),
     toName: text("to_name").notNull().default(""),
     fromName: text("from_name").notNull().default(""),

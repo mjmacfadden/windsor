@@ -3,12 +3,14 @@
 // like ordinary async functions. Next.js turns each call into a POST request.
 // Never trust the arguments: check who is signed in and validate input here.
 
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { auth, currentUserId, signIn, signOut } from "@/auth";
 import { db } from "@/db";
-import { favorites, savedCards, sentCards } from "@/db/schema";
+import { favorites, savedCards, sentCards, users, verificationTokens } from "@/db/schema";
 import { getDesign } from "@/lib/designs";
 import { getFavoriteIds } from "@/lib/data";
 import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
@@ -203,6 +205,54 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
 export async function signOutAction(): Promise<void> {
   const session = await auth();
   if (session) await signOut({ redirectTo: "/" });
+}
+
+// ----- Delete my account ---------------------------------------------------
+
+// Removes the signed-in user and everything that is theirs: favorites, card
+// box, sign-ins. Their sent cards go too, except ones someone saved to a card
+// box: those stay there, hidden like a deleted card (see `deletedAt`), so one
+// person leaving doesn't take away another's keepsake.
+export async function deleteAccount(): Promise<void> {
+  const userId = await requireUserId();
+
+  // Their sent cards: hide the ones someone kept, erase the rest.
+  const mine = await db
+    .select({
+      id: sentCards.id,
+      handwritingUrl: sentCards.handwritingUrl,
+      kept: sql<boolean>`exists (select 1 from ${savedCards} where ${savedCards.cardId} = ${sentCards.id})`,
+    })
+    .from(sentCards)
+    .where(eq(sentCards.userId, userId));
+  const kept = mine.filter((c) => c.kept).map((c) => c.id);
+  const erase = mine.filter((c) => !c.kept);
+  if (kept.length > 0) {
+    await db
+      .update(sentCards)
+      .set({ deletedAt: sql`coalesce(${sentCards.deletedAt}, now())` })
+      .where(inArray(sentCards.id, kept));
+  }
+  if (erase.length > 0) {
+    await db.delete(sentCards).where(inArray(sentCards.id, erase.map((c) => c.id)));
+    for (const c of erase) if (c.handwritingUrl) await removeHandwriting(c.handwritingUrl);
+  }
+
+  // Cards in their own card box: once the account is gone, a card whose sender
+  // already deleted it may be in nobody's box, so erase those after.
+  const inTheirBox = await db.select({ cardId: savedCards.cardId }).from(savedCards).where(eq(savedCards.userId, userId));
+
+  // Deleting the user also deletes their sign-ins, sessions, favorites and
+  // card box (the tables point at users with "on delete cascade"), and empties
+  // the sender of the kept cards above ("on delete set null").
+  const [user] = await db.delete(users).where(eq(users.id, userId)).returning({ email: users.email });
+  if (user?.email) await db.delete(verificationTokens).where(eq(verificationTokens.identifier, user.email));
+  for (const { cardId } of inTheirBox) await eraseIfUnkept(cardId);
+
+  // Their session row is gone; drop the now-useless cookie too.
+  const jar = await cookies();
+  for (const name of ["authjs.session-token", "__Secure-authjs.session-token"]) jar.delete(name);
+  redirect("/?account=deleted");
 }
 
 // Only allow redirects back into this site after sign-in.

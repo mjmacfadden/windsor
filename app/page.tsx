@@ -39,18 +39,25 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const editing = sent && sent.userId === userId && !sent.deletedAt ? sent : undefined;
 
   return (
-    <CardDesigner
-      key={editing?.id ?? "new"}
-      initial={
-        editing
-          ? { designId: editing.designId, to: editing.toName, from: editing.fromName, message: editing.message }
-          : card
-      }
-      editing={editing ? { id: editing.id, handwritingUrl: editing.handwritingUrl } : undefined}
-      signedIn={Boolean(userId)}
-      accountFavorites={userId ? await getFavoriteIds(userId) : null}
-      // ?today=YYYY-MM-DD previews another day's aisle, on your computer only.
-      today={process.env.NODE_ENV !== "production" && /^\d{4}-\d{2}-\d{2}$/.test(param(sp.today)) ? param(sp.today) : storeDate()}
-    />
+    <>
+      {param(sp.account) === "deleted" && !userId && (
+        <p className="account-deleted-note" role="status">
+          Your account has been deleted.
+        </p>
+      )}
+      <CardDesigner
+        key={editing?.id ?? "new"}
+        initial={
+          editing
+            ? { designId: editing.designId, to: editing.toName, from: editing.fromName, message: editing.message }
+            : card
+        }
+        editing={editing ? { id: editing.id, handwritingUrl: editing.handwritingUrl } : undefined}
+        signedIn={Boolean(userId)}
+        accountFavorites={userId ? await getFavoriteIds(userId) : null}
+        // ?today=YYYY-MM-DD previews another day's aisle, on your computer only.
+        today={process.env.NODE_ENV !== "production" && /^\d{4}-\d{2}-\d{2}$/.test(param(sp.today)) ? param(sp.today) : storeDate()}
+      />
+    </>
   );
 }

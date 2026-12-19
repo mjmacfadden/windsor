@@ -61,9 +61,10 @@ export default function PrivacyPage() {
 
         <h2 className="h6">Removing your information</h2>
         <p>
-          You can delete any card you sent from <Link href="/account">My cards</Link>. To delete your whole
-          account and everything in it, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> from the address you
-          sign in with.
+          You can delete any card you sent, or your whole account, from <Link href="/account">My cards</Link>.
+          Deleting your account removes your sign-in, favorites, card box and the cards you sent. Cards someone
+          saved to their card box stay with them. If you can&rsquo;t sign in, email{" "}
+          <a href={`mailto:${CONTACT}`}>{CONTACT}</a> from the address you used and we&rsquo;ll delete it for you.
         </p>
 
         <h2 className="h6">Questions</h2>
