@@ -288,6 +288,32 @@ ADDED IN THE NEXT.JS VERSION
     margin: 0 auto;
     text-align: left;
 }
+/* Shown once on the home page after someone deletes their account. */
+.account-deleted-note {
+    max-width: 420px;
+    margin: 8px auto 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #f2f3f4;
+    color: #3d4043;
+    font-size: 13px;
+    text-align: center;
+}
+/* Delete my account, at the bottom of My cards. */
+.account-danger {
+    margin-top: 56px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+}
+.delete-account {
+    padding: 14px 16px;
+    border: 1px solid #f1c4c4;
+    border-radius: 8px;
+    background: #fdf6f6;
+}
+.delete-account ul {
+    padding-left: 18px;
+}
 .legal-page h2 {
     margin-top: 1.6rem;
 }

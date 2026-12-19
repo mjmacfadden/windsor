@@ -7,6 +7,7 @@ import { getDesign, imageUrl, thumbUrl } from "@/lib/designs";
 import { signOutAction } from "@/app/actions";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import DeleteCardButton from "@/components/DeleteCardButton";
+import DeleteAccountButton from "@/components/DeleteAccountButton";
 
 export const metadata = { title: "My cards · Windsor Greetings" };
 
@@ -100,6 +101,10 @@ export default async function AccountPage() {
             ))}
           </div>
         )}
+
+        <div className="account-danger">
+          <DeleteAccountButton />
+        </div>
       </div>
     </main>
   );
