@@ -626,11 +626,6 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
               </button>
             </>
           )}
-          {previewIndex >= 0 && (
-            <div className="lightbox-count">
-              {previewIndex + 1} of {matching.length}
-            </div>
-          )}
           {/* The next and previous cards, loaded ahead so the arrows feel instant. */}
           {matching.length > 1 && previewIndex >= 0 && (
             <div hidden>
