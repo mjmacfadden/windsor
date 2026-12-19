@@ -3,17 +3,19 @@
 // like ordinary async functions. Next.js turns each call into a POST request.
 // Never trust the arguments: check who is signed in and validate input here.
 
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth, currentUserId, signIn, signOut } from "@/auth";
 import { db } from "@/db";
-import { favorites, savedCards, sentCards, users, verificationTokens } from "@/db/schema";
-import { getDesign } from "@/lib/designs";
+import { cardStats, favorites, reports, savedCards, sentCards, users } from "@/db/schema";
+import { getDesign, storeDate } from "@/lib/designs";
 import { findSavedLinkCard, getFavoriteIds } from "@/lib/data";
 import type { CardFields } from "@/lib/share";
+import { parseCardLink, REPORT_REASONS } from "@/lib/report";
+import { eraseIfUnkept, removeUser } from "@/lib/accounts";
 import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
 
 // Short, unambiguous codes for card links: /c/k7m2qx9p
@@ -25,6 +27,37 @@ async function requireUserId(): Promise<string> {
   const userId = await currentUserId();
   if (!userId) throw new Error("You need to be signed in.");
   return userId;
+}
+
+// ----- Counting, for the admin graph ---------------------------------------
+
+// Adds one to today's anonymous total of cards made, shared or read for a
+// design. Anyone can call it; it records no one's identity.
+export async function countCard(kind: "made" | "shared" | "read", designId: string): Promise<void> {
+  if (!["made", "shared", "read"].includes(kind) || !getDesign(designId)) return;
+  await db
+    .insert(cardStats)
+    .values({ day: storeDate(), kind, designId, count: 1 })
+    .onConflictDoUpdate({
+      target: [cardStats.day, cardStats.kind, cardStats.designId],
+      set: { count: sql`${cardStats.count} + 1` },
+    });
+}
+
+// ----- Report a card --------------------------------------------------------
+
+export type ReportState = { ok: boolean; error?: string };
+
+export async function reportCard(_: ReportState, formData: FormData): Promise<ReportState> {
+  const link = String(formData.get("link") ?? "").trim().slice(0, 4000);
+  const reason = String(formData.get("reason") ?? "");
+  const note = String(formData.get("note") ?? "").trim().slice(0, 2000);
+  const email = String(formData.get("email") ?? "").trim().slice(0, 200);
+  const card = parseCardLink(link);
+  if (!card) return { ok: false, error: "That doesn't look like a Windsor Greetings card link. Copy it from the address bar while the card is open." };
+  if (!REPORT_REASONS.includes(reason)) return { ok: false, error: "Pick a reason." };
+  await db.insert(reports).values({ cardLink: link, cardId: card.cardId, reason, note, email });
+  return { ok: true };
 }
 
 // ----- Favorites -----------------------------------------------------------
@@ -161,20 +194,6 @@ export async function deleteSentCard(formData: FormData): Promise<void> {
   revalidatePath(`/c/${id}`);
 }
 
-// Erases a card its sender deleted once no card box holds it anymore.
-async function eraseIfUnkept(cardId: string): Promise<void> {
-  const [erased] = await db
-    .delete(sentCards)
-    .where(
-      and(
-        eq(sentCards.id, cardId),
-        isNotNull(sentCards.deletedAt),
-        sql`not exists (select 1 from ${savedCards} where ${savedCards.cardId} = ${cardId})`,
-      ),
-    )
-    .returning({ handwritingUrl: sentCards.handwritingUrl });
-  if (erased?.handwritingUrl) await removeHandwriting(erased.handwritingUrl);
-}
 
 // ----- Card box: cards someone received and kept ---------------------------
 
@@ -250,45 +269,10 @@ export async function setYourName(formData: FormData): Promise<void> {
 
 // ----- Delete my account ---------------------------------------------------
 
-// Removes the signed-in user and everything that is theirs: favorites, card
-// box, sign-ins. Their sent cards go too, except ones someone saved to a card
-// box: those stay there, hidden like a deleted card (see `deletedAt`), so one
-// person leaving doesn't take away another's keepsake.
+// Deletes the signed-in user's account (see removeUser in lib/accounts.ts).
 export async function deleteAccount(): Promise<void> {
   const userId = await requireUserId();
-
-  // Their sent cards: hide the ones someone kept, erase the rest.
-  const mine = await db
-    .select({
-      id: sentCards.id,
-      handwritingUrl: sentCards.handwritingUrl,
-      kept: sql<boolean>`exists (select 1 from ${savedCards} where ${savedCards.cardId} = ${sentCards.id})`,
-    })
-    .from(sentCards)
-    .where(eq(sentCards.userId, userId));
-  const kept = mine.filter((c) => c.kept).map((c) => c.id);
-  const erase = mine.filter((c) => !c.kept);
-  if (kept.length > 0) {
-    await db
-      .update(sentCards)
-      .set({ deletedAt: sql`coalesce(${sentCards.deletedAt}, now())` })
-      .where(inArray(sentCards.id, kept));
-  }
-  if (erase.length > 0) {
-    await db.delete(sentCards).where(inArray(sentCards.id, erase.map((c) => c.id)));
-    for (const c of erase) if (c.handwritingUrl) await removeHandwriting(c.handwritingUrl);
-  }
-
-  // Cards in their own card box: once the account is gone, a card whose sender
-  // already deleted it may be in nobody's box, so erase those after.
-  const inTheirBox = await db.select({ cardId: savedCards.cardId }).from(savedCards).where(eq(savedCards.userId, userId));
-
-  // Deleting the user also deletes their sign-ins, sessions, favorites and
-  // card box (the tables point at users with "on delete cascade"), and empties
-  // the sender of the kept cards above ("on delete set null").
-  const [user] = await db.delete(users).where(eq(users.id, userId)).returning({ email: users.email });
-  if (user?.email) await db.delete(verificationTokens).where(eq(verificationTokens.identifier, user.email));
-  for (const { cardId } of inTheirBox) await eraseIfUnkept(cardId);
+  await removeUser(userId);
 
   // Their session row is gone; drop the now-useless cookie too.
   const jar = await cookies();

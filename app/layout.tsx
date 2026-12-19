@@ -54,6 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AccountLink />
         </header>
         {children}
+        <footer className="site-footer">
+          <Link href="/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/report">Report a card</Link>
+        </footer>
       </body>
     </html>
   );

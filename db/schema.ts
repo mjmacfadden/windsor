@@ -7,6 +7,8 @@ import {
   integer,
   primaryKey,
   index,
+  date,
+  serial,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -122,4 +124,41 @@ export const savedCards = pgTable(
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.cardId] }), index("saved_cards_user_idx").on(t.userId, t.createdAt)],
+);
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+// Anonymous daily totals for the admin graph: how many cards were made (someone
+// started writing one), shared, and read (opened by whoever received it), per
+// design. Only counts: nothing about who did it.
+export const cardStats = pgTable(
+  "card_stats",
+  {
+    day: date("day", { mode: "string" }).notNull(), // US Central, "YYYY-MM-DD"
+    kind: text("kind").$type<"made" | "shared" | "read">().notNull(),
+    designId: text("design_id").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.kind, t.designId] })],
+);
+
+// A card someone reported from the "Report a card" page. `cardId` is set when
+// the link was a stored card (/c/<id>); a long link card has only `cardLink`.
+export const reports = pgTable(
+  "reports",
+  {
+    id: serial("id").primaryKey(),
+    cardLink: text("card_link").notNull(),
+    cardId: text("card_id"),
+    reason: text("reason").notNull(),
+    note: text("note").notNull().default(""),
+    email: text("email").notNull().default(""),
+    // "open" until an admin deletes the card or dismisses the report.
+    status: text("status").$type<"open" | "removed" | "dismissed">().notNull().default("open"),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at", { mode: "date" }),
+  },
+  (t) => [index("reports_status_idx").on(t.status, t.createdAt)],
 );

@@ -288,6 +288,185 @@ ADDED IN THE NEXT.JS VERSION
     margin: 0 auto;
     text-align: left;
 }
+/* ----- Admin dashboard (/admin) ----- */
+.admin-page {
+    max-width: 960px;
+    margin: 0 auto;
+    text-align: left;
+}
+.admin-section {
+    margin-top: 36px;
+}
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+.stat-tile {
+    padding: 14px 16px;
+    border: 1px solid #eceded;
+    border-radius: 10px;
+    background: #fff;
+}
+.stat-tile p {
+    margin: 0;
+}
+.stat-value {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: #191919;
+    font-variant-numeric: tabular-nums;
+}
+.stat-label {
+    font-size: 13px;
+    color: #3d4043;
+}
+.stat-note {
+    font-size: 12px;
+    color: #8F9294;
+}
+.alert-tile {
+    border-color: #f1c4c4;
+    background: #fdf6f6;
+}
+.report {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f1f1f1;
+}
+.report img {
+    width: 64px;
+    aspect-ratio: 5 / 7;
+    object-fit: cover;
+    border-radius: 4px;
+    flex: 0 0 auto;
+}
+.design-table .design-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+.design-table img {
+    width: 30px;
+    aspect-ratio: 5 / 7;
+    object-fit: cover;
+    border-radius: 3px;
+}
+
+/* The daily graph. Series colors are the first three slots of the validated
+   reference palette (blue, orange, aqua); text stays in text colors. */
+.viz-root {
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ececec;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    padding: 14px 16px;
+    border: 1px solid #eceded;
+    border-radius: 10px;
+    background: var(--surface-1);
+}
+.viz-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.viz-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.viz-legend i,
+.viz-tip i {
+    display: inline-block;
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin-right: 4px;
+}
+.viz-plot {
+    position: relative;
+}
+.viz-plot svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.viz-grid {
+    stroke: var(--grid);
+    stroke-width: 1;
+}
+.viz-axis {
+    font-size: 11px;
+    fill: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+.viz-end {
+    font-size: 12px;
+    fill: var(--text-primary);
+}
+.viz-crosshair {
+    stroke: #b9bcbe;
+    stroke-width: 1;
+}
+.viz-dot {
+    stroke: var(--surface-1);
+    stroke-width: 2;
+}
+.viz-tip {
+    position: absolute;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .14);
+    pointer-events: none;
+    white-space: nowrap;
+}
+.viz-tip b {
+    margin-left: auto;
+    padding-left: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.viz-tip span {
+    display: flex;
+    align-items: center;
+}
+.viz-table {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+/* Small links at the bottom of every page. */
+.site-footer {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 12px 24px;
+    font-size: 12px;
+    color: #b0b3b5;
+}
+.site-footer a {
+    color: #8F9294;
+    text-decoration: none;
+}
+.site-footer a:hover {
+    text-decoration: underline;
+}
 /* "Your name" on My cards. */
 .your-name {
     max-width: 380px;
