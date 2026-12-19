@@ -3,6 +3,7 @@
 // "server-only" makes the build fail if a client component ever imports this file.
 import "server-only";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import type { CardFields } from "@/lib/share";
 import { db } from "@/db";
 import { favorites, savedCards, sentCards } from "@/db/schema";
 
@@ -39,6 +40,28 @@ export async function isCardSaved(userId: string, cardId: string): Promise<boole
     .where(and(eq(savedCards.userId, userId), eq(savedCards.cardId, cardId)))
     .limit(1);
   return !!row;
+}
+
+// A copy of a link card (one sent without signing in) that this user already
+// saved, so opening the same link again shows it as saved instead of saving twice.
+export async function findSavedLinkCard(userId: string, card: CardFields): Promise<string | undefined> {
+  const [row] = await db
+    .select({ id: sentCards.id })
+    .from(savedCards)
+    .innerJoin(sentCards, eq(savedCards.cardId, sentCards.id))
+    .where(
+      and(
+        eq(savedCards.userId, userId),
+        isNull(sentCards.userId),
+        isNull(sentCards.handwritingUrl),
+        eq(sentCards.designId, card.designId ?? ""),
+        eq(sentCards.toName, card.to),
+        eq(sentCards.fromName, card.from),
+        eq(sentCards.message, card.message),
+      ),
+    )
+    .limit(1);
+  return row?.id;
 }
 
 // Any card by its id, including one its sender deleted (check `deletedAt`).
