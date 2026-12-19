@@ -89,6 +89,8 @@ type Props = {
   editing?: { id: string; handwritingUrl: string | null };
   // The signed-in user's favorites from the database; null when signed out.
   accountFavorites: string[] | null;
+  // Their name from My cards: a new card starts with it on the From line.
+  yourName?: string;
   // Today's date ("YYYY-MM-DD") from the server, which decides which seasonal
   // cards go at the front of the aisle. Coming from the server keeps the order
   // the same in the first render and in the browser.
@@ -117,7 +119,10 @@ export default function CardDesigner(props: Props) {
       draft = null;
     }
   }
-  return <CardMaker key={draft ? "draft" : "page"} {...props} initial={draft ?? initial} />;
+  let start = draft ?? initial;
+  // A new card (not an edit) with no From yet starts with the user's name.
+  if (!editing && !start.from && props.yourName) start = { ...start, from: props.yourName };
+  return <CardMaker key={draft ? "draft" : "page"} {...props} initial={start} />;
 }
 
 function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Props) {

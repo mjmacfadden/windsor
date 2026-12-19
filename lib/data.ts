@@ -5,7 +5,14 @@ import "server-only";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { CardFields } from "@/lib/share";
 import { db } from "@/db";
-import { favorites, savedCards, sentCards } from "@/db/schema";
+import { favorites, savedCards, sentCards, users } from "@/db/schema";
+
+// The name a user goes by, used for "From" on new cards. Google sign-ups start
+// with their Google name; email sign-ups start with none.
+export async function getUserName(userId: string): Promise<string> {
+  const [row] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+  return row?.name ?? "";
+}
 
 export async function getFavoriteIds(userId: string): Promise<string[]> {
   const rows = await db
