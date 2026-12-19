@@ -2,9 +2,9 @@
 // export of a "use server" file can be called from the browser with any arguments.
 // "server-only" makes the build fail if a client component ever imports this file.
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { favorites, sentCards } from "@/db/schema";
+import { favorites, savedCards, sentCards } from "@/db/schema";
 
 export async function getFavoriteIds(userId: string): Promise<string[]> {
   const rows = await db
@@ -18,10 +18,30 @@ export async function listSentCards(userId: string) {
   return db
     .select()
     .from(sentCards)
-    .where(eq(sentCards.userId, userId))
+    .where(and(eq(sentCards.userId, userId), isNull(sentCards.deletedAt)))
     .orderBy(desc(sentCards.createdAt));
 }
 
+// The cards in a user's card box, newest saved first.
+export async function listSavedCards(userId: string) {
+  return db
+    .select({ card: sentCards, savedAt: savedCards.createdAt })
+    .from(savedCards)
+    .innerJoin(sentCards, eq(savedCards.cardId, sentCards.id))
+    .where(eq(savedCards.userId, userId))
+    .orderBy(desc(savedCards.createdAt));
+}
+
+export async function isCardSaved(userId: string, cardId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ cardId: savedCards.cardId })
+    .from(savedCards)
+    .where(and(eq(savedCards.userId, userId), eq(savedCards.cardId, cardId)))
+    .limit(1);
+  return !!row;
+}
+
+// Any card by its id, including one its sender deleted (check `deletedAt`).
 export async function getSentCard(id: string) {
   const [card] = await db.select().from(sentCards).where(eq(sentCards.id, id)).limit(1);
   return card;

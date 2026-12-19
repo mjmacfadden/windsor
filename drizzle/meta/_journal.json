@@ -15,6 +15,13 @@
       "when": 1797441820387,
       "tag": "0001_handwriting",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797702241334,
+      "tag": "0002_card_box",
+      "breakpoints": true
     }
   ]
 }

@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // /?edit=<id> from My cards: reopen one of your own sent cards to change it.
   const editId = param(sp.edit);
   const sent = editId && userId ? await getSentCard(editId) : undefined;
-  const editing = sent && sent.userId === userId ? sent : undefined;
+  const editing = sent && sent.userId === userId && !sent.deletedAt ? sent : undefined;
 
   return (
     <CardDesigner

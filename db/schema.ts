@@ -98,8 +98,28 @@ export const sentCards = pgTable(
     // To / From / message. Stored in Vercel Blob; null for typed cards.
     handwritingUrl: text("handwriting_url"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    // Set when the sender deletes a card that someone kept in their card box:
+    // it leaves the sender's list and its link stops working, but it stays in
+    // those card boxes. It's erased for good once nobody has it saved.
+    deletedAt: timestamp("deleted_at", { mode: "date" }),
   },
   (t) => [index("sent_cards_user_idx").on(t.userId, t.createdAt)],
 );
 
 export type SentCard = typeof sentCards.$inferSelect;
+
+// A card someone received and kept in their card box. It stays even if the
+// sender deletes the card (see `deletedAt` above).
+export const savedCards = pgTable(
+  "saved_cards",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    cardId: text("card_id")
+      .notNull()
+      .references(() => sentCards.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.cardId] }), index("saved_cards_user_idx").on(t.userId, t.createdAt)],
+);
