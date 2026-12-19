@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import Link from "next/link";
 import FlipCard from "./FlipCard";
 import HandwritingCapture, { type HandwritingCaptureHandle } from "./HandwritingCapture";
+import FilterMenu, { type FilterOption } from "./FilterMenu";
 import {
   aisleOrder,
   designs,
@@ -20,9 +21,11 @@ import {
   imageUrl,
   matchesOccasion,
   occasions,
+  recipients,
   searchText,
   styles,
   thumbUrl,
+  upcomingHolidays,
   PRINTFUL_HOME,
 } from "@/lib/designs";
 import { cardQuery } from "@/lib/share";
@@ -144,9 +147,11 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   // Phone steps. A link that already names a design opens on "write".
   const [step, setStep] = useState<Step>(getDesign(initial.designId) ? "write" : "pick");
 
-  // Browsing: an occasion (or "favorites"), a style, and search words.
+  // Browsing: an occasion, a style, who it's for, favorites only, and search words.
   const [occasion, setOccasion] = useState<string | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [style, setStyle] = useState<string | null>(null);
+  const [recipient, setRecipient] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const [savedFavorites, setSavedFavorites] = useState<string[]>(accountFavorites ?? []);
@@ -314,20 +319,28 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   }
 
   // ----- Which designs match the filters and search
-  const matching = useMemo(() => {
+  // Each filter (occasion, style, who it's for) narrows the others. `count` tells
+  // how many cards a choice would show, given the rest of the filters and the search.
+  const filters = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return catalog
-      .filter(({ design: d, text }) => {
-        if (occasion === "favorites" ? !favorites.includes(d.id) : occasion && !matchesOccasion(d, occasion)) return false;
-        if (style && !d.tags.includes(style)) return false;
-        return words.every((w) => text.includes(w));
-      })
-      .map(({ design: d }) => d);
-  }, [catalog, occasion, style, query, favorites]);
+    type Picks = { occasion: string | null; style: string | null; recipient: string | null };
+    const passes = ({ design: d, text }: (typeof catalog)[number], p: Picks) =>
+      (!favoritesOnly || favorites.includes(d.id)) &&
+      (!p.occasion || matchesOccasion(d, p.occasion)) &&
+      (!p.style || d.tags.includes(p.style)) &&
+      (!p.recipient || d.recipients.includes(p.recipient)) &&
+      words.every((w) => text.includes(w));
+    const picks: Picks = { occasion, style, recipient };
+    return {
+      matching: catalog.filter((c) => passes(c, picks)).map(({ design: d }) => d),
+      count: (change: Partial<Picks>) => catalog.filter((c) => passes(c, { ...picks, ...change })).length,
+    };
+  }, [catalog, occasion, style, recipient, favoritesOnly, query, favorites]);
+  const matching = filters.matching;
 
   // Show the first PAGE_SIZE, then more as you scroll. The count resets whenever
   // the filters change; keying it to them avoids a reset effect.
-  const filterKey = `${occasion}|${style}|${query}`;
+  const filterKey = `${occasion}|${style}|${recipient}|${favoritesOnly}|${query}`;
   const [page, setPage] = useState({ key: filterKey, count: PAGE_SIZE });
   const count = page.key === filterKey ? page.count : PAGE_SIZE;
   const shown = matching.slice(0, count);
@@ -380,18 +393,26 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   const nextRef = useRef<HTMLButtonElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
 
-  // Clicking the active filter again clears it.
-  function pickOccasion(id: string) {
-    setOccasion((current) => (current === id ? null : id));
-  }
-  function pickStyle(id: string) {
-    setStyle((current) => (current === id ? null : id));
-  }
-  // The open group (Birthday, Holidays…) shows its subs in a row of their own.
-  const openGroup = occasions.find((o) => o.sub && (o.id === occasion || o.sub.some((s) => s.id === occasion)));
-
-  const chip = (active: boolean) =>
-    `btn btn-sm rounded-pill chip ${active ? "btn-secondary" : "btn-outline-secondary"}`;
+  // The choices in each filter menu. Occasion and Holiday share one setting, so
+  // picking in one clears the other. Birthday lists its subs right under it.
+  const occasionOptions: FilterOption[] = occasions
+    .filter((o) => o.id !== "holidays")
+    .flatMap((o) => [
+      { id: o.id, label: o.label, count: filters.count({ occasion: o.id }) },
+      ...(o.sub ?? []).map((s) => ({ id: s.id, label: s.label, count: filters.count({ occasion: s.id }), indent: true })),
+    ]);
+  // Holidays, soonest first, after "All holidays".
+  const holidayOptions: FilterOption[] = [
+    { id: "holidays", label: "All holidays", count: filters.count({ occasion: "holidays" }) },
+    ...upcomingHolidays(today).map((h) => ({ id: h.id, label: h.label, count: filters.count({ occasion: h.id }) })),
+  ];
+  const isHoliday = holidayOptions.some((h) => h.id === occasion);
+  // A birthday sub reads "Birthday for boys" on the button; a holiday is just its name.
+  const birthdaySub = occasions.find((o) => o.id === "birthday")?.sub?.find((s) => s.id === occasion);
+  const occasionLabel = birthdaySub ? `Birthday ${birthdaySub.label.toLowerCase()}` : undefined;
+  const styleOptions: FilterOption[] = styles.map((s) => ({ id: s.id, label: s.label, count: filters.count({ style: s.id }) }));
+  const recipientOptions: FilterOption[] = recipients.map((r) => ({ id: r.id, label: r.label, count: filters.count({ recipient: r.id }) }));
+  const recipientLabel = recipients.find((r) => r.id === recipient)?.label;
 
   return (
     <main className="designer" data-step={step}>
@@ -524,34 +545,31 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <div className="chip-row" role="group" aria-label="Occasion">
-            {occasions.map((o) => (
-              <button key={o.id} type="button" className={chip(occasion === o.id || openGroup?.id === o.id)} onClick={() => pickOccasion(o.id)}>
-                {o.label}
-              </button>
-            ))}
-          </div>
-          {openGroup?.sub && (
-            <div className="chip-row sub" role="group" aria-label={`${openGroup.label} options`}>
-              <button type="button" className={chip(occasion === openGroup.id)} onClick={() => setOccasion(openGroup.id)}>
-                All {openGroup.label.toLowerCase()}
-              </button>
-              {openGroup.sub.map((s) => (
-                <button key={s.id} type="button" className={chip(occasion === s.id)} onClick={() => setOccasion(s.id)}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="chip-row" role="group" aria-label="Style">
-            {styles.map((s) => (
-              <button key={s.id} type="button" className={chip(style === s.id)} onClick={() => pickStyle(s.id)}>
-                {s.label}
-              </button>
-            ))}
-            {/* Favorites comes last, after the styles. */}
-            <button type="button" className={chip(occasion === "favorites")} onClick={() => pickOccasion("favorites")}>
-              <i className="bi bi-star" /> Favorites
+          <div className="filter-bar" role="group" aria-label="Filters">
+            <FilterMenu
+              name="Occasion"
+              options={occasionOptions}
+              value={isHoliday ? null : occasion}
+              valueLabel={occasionLabel}
+              onChange={(id) => (id || !isHoliday) && setOccasion(id)}
+            />
+            <FilterMenu
+              name="Holiday"
+              options={holidayOptions}
+              value={isHoliday ? occasion : null}
+              valueLabel={occasion === "holidays" ? "Holidays" : undefined}
+              onChange={(id) => (id || isHoliday) && setOccasion(id)}
+            />
+            <FilterMenu name="Style" options={styleOptions} value={style} onChange={setStyle} />
+            <FilterMenu name="For" options={recipientOptions} value={recipient} valueLabel={recipientLabel && `For ${recipientLabel.toLowerCase()}`} onChange={setRecipient} />
+            <button
+              type="button"
+              className={`filter-btn filter-star ${favoritesOnly ? "active" : ""}`}
+              aria-pressed={favoritesOnly}
+              aria-label="Favorites"
+              onClick={() => setFavoritesOnly((f) => !f)}
+            >
+              <i className={`bi ${favoritesOnly ? "bi-star-fill" : "bi-star"}`} aria-hidden="true" /> <span className="filter-star-label">Favorites</span>
             </button>
           </div>
           <p className="result-count">
@@ -561,7 +579,7 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
 
         {matching.length === 0 && (
           <p className="text-muted small empty">
-            {occasion === "favorites" && !query && !style
+            {favoritesOnly && favorites.length === 0
               ? "Tap the star on a design to add it to your favorites."
               : "No cards match. Try another word or clear a filter."}
           </p>
