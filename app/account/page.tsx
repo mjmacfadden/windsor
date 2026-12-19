@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getFavoriteIds, listSavedCards, listSentCards } from "@/lib/data";
+import { getFavoriteIds, getUserName, listSavedCards, listSentCards } from "@/lib/data";
 import { getDesign, imageUrl, thumbUrl } from "@/lib/designs";
 import { signOutAction } from "@/app/actions";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import DeleteCardButton from "@/components/DeleteCardButton";
 import DeleteAccountButton from "@/components/DeleteAccountButton";
+import YourNameForm from "@/components/YourNameForm";
 
 export const metadata = { title: "My cards · Windsor Greetings" };
 
@@ -16,10 +17,11 @@ export default async function AccountPage() {
   const userId = session?.user?.id;
   if (!userId) redirect("/signin?callbackUrl=/account");
 
-  const [cards, kept, favoriteIds] = await Promise.all([
+  const [cards, kept, favoriteIds, name] = await Promise.all([
     listSentCards(userId),
     listSavedCards(userId),
     getFavoriteIds(userId),
+    getUserName(userId),
   ]);
   const favoriteDesigns = favoriteIds.map(getDesign).filter((d) => d !== undefined);
 
@@ -35,6 +37,8 @@ export default async function AccountPage() {
             <button className="btn btn-sm btn-outline-secondary">Sign out</button>
           </form>
         </div>
+
+        <YourNameForm name={name} />
 
         <h2 className="h6 mt-4" id="card-box">Card box</h2>
         {kept.length === 0 ? (

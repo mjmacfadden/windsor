@@ -238,6 +238,16 @@ export async function saveLinkCard(card: CardFields): Promise<string> {
   return id;
 }
 
+// ----- Your name ------------------------------------------------------------
+
+export async function setYourName(formData: FormData): Promise<void> {
+  const userId = await requireUserId();
+  const name = String(formData.get("name") ?? "").trim().slice(0, LIMITS.name);
+  await db.update(users).set({ name: name || null }).where(eq(users.id, userId));
+  revalidatePath("/account");
+  revalidatePath("/");
+}
+
 // ----- Delete my account ---------------------------------------------------
 
 // Removes the signed-in user and everything that is theirs: favorites, card

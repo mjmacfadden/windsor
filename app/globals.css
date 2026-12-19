@@ -288,6 +288,11 @@ ADDED IN THE NEXT.JS VERSION
     margin: 0 auto;
     text-align: left;
 }
+/* "Your name" on My cards. */
+.your-name {
+    max-width: 380px;
+    margin-top: 8px;
+}
 /* Shown once on the home page after someone deletes their account. */
 .account-deleted-note {
     max-width: 420px;
