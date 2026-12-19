@@ -138,6 +138,7 @@ export const designs: Design[] = [
   { id: "120", file: "mothers_day_super_mom", name: "Mother's Day - Super Mom", categories: ["mothers_day"], tags: ["funny","floral"], printfulUrl: PRINTFUL_HOME },
   { id: "121", file: "fathers_day_rad_dad", name: "Father's Day - Rad Dad", categories: ["fathers_day"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
   { id: "122", file: "fourth_of_july_popsicle", name: "Fourth of July - Popsicle", categories: ["fourth_of_july"], tags: ["funny","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "123", file: "christmas_merry_everything", name: "Christmas - Merry Everything", categories: ["christmas"], tags: ["funny","kids"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
