@@ -41,7 +41,10 @@ export default function DailyChart({ days }: { days: Day[] }) {
   // End labels, nudged apart when lines finish close together.
   const last = days.length - 1;
   const ends = SERIES.map((s) => ({ ...s, y: y(days[last]?.[s.key] ?? 0) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  // If that pushed the lowest label below the baseline, lift them all back up.
+  const overflow = ends[ends.length - 1].y - (PAD.top + plotH);
+  if (overflow > 0) for (const e of ends) e.y -= overflow;
 
   const h = hover !== null ? days[hover] : null;
 
