@@ -33,7 +33,7 @@ export default async function SentCardPage({ params }: PageProps<"/c/[slug]">) {
       from={card.fromName}
       message={card.message}
       handwritingSrc={card.handwritingUrl}
-      saveButton={ownCard ? null : <SaveCardButton cardId={card.id} signedIn={!!userId} initiallySaved={saved} senderDeleted={!!card.deletedAt} />}
+      saveButton={ownCard ? null : <SaveCardButton cardId={card.id} returnTo={`/c/${card.id}`} signedIn={!!userId} initiallySaved={saved} lastCopy={!!card.deletedAt} />}
     />
   );
 }

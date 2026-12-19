@@ -12,7 +12,8 @@ import { auth, currentUserId, signIn, signOut } from "@/auth";
 import { db } from "@/db";
 import { favorites, savedCards, sentCards, users, verificationTokens } from "@/db/schema";
 import { getDesign } from "@/lib/designs";
-import { getFavoriteIds } from "@/lib/data";
+import { findSavedLinkCard, getFavoriteIds } from "@/lib/data";
+import type { CardFields } from "@/lib/share";
 import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
 
 // Short, unambiguous codes for card links: /c/k7m2qx9p
@@ -205,6 +206,36 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
 export async function signOutAction(): Promise<void> {
   const session = await auth();
   if (session) await signOut({ redirectTo: "/" });
+}
+
+// A card sent without signing in lives only in its link (/?to=…&from=…), so
+// there's nothing stored to save. Saving one stores a copy and puts it in the
+// card box. The copy has no sender and is hidden like a deleted card: only the
+// people who saved it can open it, and it's erased when the last one removes it.
+export async function saveLinkCard(card: CardFields): Promise<string> {
+  const userId = await requireUserId();
+  if (!getDesign(card.designId ?? "")) throw new Error("Unknown design.");
+  const copy = {
+    designId: String(card.designId),
+    to: String(card.to ?? "").slice(0, LIMITS.name),
+    from: String(card.from ?? "").slice(0, LIMITS.name),
+    message: String(card.message ?? "").slice(0, LIMITS.message),
+  };
+  const existing = await findSavedLinkCard(userId, copy);
+  if (existing) return existing;
+  const id = newCardId();
+  await db.insert(sentCards).values({
+    id,
+    userId: null,
+    designId: copy.designId,
+    toName: copy.to,
+    fromName: copy.from,
+    message: copy.message,
+    deletedAt: new Date(),
+  });
+  await db.insert(savedCards).values({ userId, cardId: id });
+  revalidatePath("/account");
+  return id;
 }
 
 // ----- Delete my account ---------------------------------------------------

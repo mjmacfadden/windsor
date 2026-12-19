@@ -2,10 +2,12 @@
 // (/?to=…&from=…&message=…&imageId=…&hide=true) that people shared from the old site.
 import type { Metadata } from "next";
 import { auth } from "@/auth";
-import { getFavoriteIds, getSentCard } from "@/lib/data";
+import { findSavedLinkCard, getFavoriteIds, getSentCard } from "@/lib/data";
 import { getDesign, imageUrl, storeDate } from "@/lib/designs";
 import CardDesigner from "@/components/CardDesigner";
 import CardViewer from "@/components/CardViewer";
+import SaveCardButton from "@/components/SaveCardButton";
+import { cardQuery } from "@/lib/share";
 
 function param(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
@@ -25,13 +27,33 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     message: param(sp.message),
   };
 
-  // A shared link: show only the card.
-  if (param(sp.hide) === "true") {
-    return <CardViewer imageSrc={imageUrl(getDesign(card.designId))} to={card.to} from={card.from} message={card.message} />;
-  }
-
   const session = await auth();
   const userId = session?.user?.id;
+
+  // A shared link (from someone who wasn't signed in): show only the card,
+  // with a button to keep a copy in the card box.
+  if (param(sp.hide) === "true") {
+    const savedId = userId && getDesign(card.designId) ? await findSavedLinkCard(userId, card) : undefined;
+    return (
+      <CardViewer
+        imageSrc={imageUrl(getDesign(card.designId))}
+        to={card.to}
+        from={card.from}
+        message={card.message}
+        saveButton={
+          getDesign(card.designId) && (
+            <SaveCardButton
+              linkCard={card}
+              cardId={savedId}
+              returnTo={`/?${cardQuery(card, true)}`}
+              signedIn={!!userId}
+              initiallySaved={!!savedId}
+            />
+          )
+        }
+      />
+    );
+  }
 
   // /?edit=<id> from My cards: reopen one of your own sent cards to change it.
   const editId = param(sp.edit);
