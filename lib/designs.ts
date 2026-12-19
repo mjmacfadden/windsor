@@ -125,6 +125,19 @@ export const designs: Design[] = [
   { id: "107", file: "sympathy_mcm_doves", name: "Sympathy - Mid-Century Doves", categories: ["sympathy"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
   { id: "108", file: "christmas_clothes_pin_reindeer", name: "Christmas - Clothespin Reindeer", categories: ["christmas"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
   { id: "109", file: "valentines_hugging_otters", name: "Valentine's Day - Holding Hands", categories: ["valentines_day"], tags: ["animals"], printfulUrl: PRINTFUL_HOME },
+  { id: "110", file: "valentines_swans_love_you", name: "Valentine's Day - Swans", categories: ["valentines_day"], tags: ["animals","scenic"], printfulUrl: PRINTFUL_HOME },
+  { id: "111", file: "valentines_waffle_lot", name: "Valentine's Day - Waffle Lot", categories: ["valentines_day"], tags: ["funny","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "112", file: "valentines_mcm_be_mine", name: "Valentine's Day - Be Mine", categories: ["valentines_day"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "113", file: "valentines_paper_hedgehogs", name: "Valentine's Day - Paper Hedgehogs", categories: ["valentines_day"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "114", file: "st_patricks_vintage_harp", name: "St. Patrick's Day - Vintage Harp", categories: ["st_patricks_day"], tags: ["floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "115", file: "st_patricks_feeling_lucky_frog", name: "St. Patrick's Day - Feeling Lucky Frog", categories: ["st_patricks_day"], tags: ["animals","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "116", file: "st_patricks_luck_of_the_irish", name: "St. Patrick's Day - Luck of the Irish", categories: ["st_patricks_day"], tags: ["scenic","animals"], printfulUrl: PRINTFUL_HOME },
+  { id: "117", file: "st_patricks_shamrock_on", name: "St. Patrick's Day - Shamrock On", categories: ["st_patricks_day"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "118", file: "st_patricks_lucky_me_stitch", name: "St. Patrick's Day - Lucky Me Cross-Stitch", categories: ["st_patricks_day"], tags: [], printfulUrl: PRINTFUL_HOME },
+  { id: "119", file: "easter_hoppy_easter", name: "Easter - Hoppy Easter", categories: ["easter"], tags: ["funny","kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "120", file: "mothers_day_super_mom", name: "Mother's Day - Super Mom", categories: ["mothers_day"], tags: ["funny","floral"], printfulUrl: PRINTFUL_HOME },
+  { id: "121", file: "fathers_day_rad_dad", name: "Father's Day - Rad Dad", categories: ["fathers_day"], tags: ["funny"], printfulUrl: PRINTFUL_HOME },
+  { id: "122", file: "fourth_of_july_popsicle", name: "Fourth of July - Popsicle", categories: ["fourth_of_july"], tags: ["funny","kids"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
