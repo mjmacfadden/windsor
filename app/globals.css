@@ -667,15 +667,6 @@ Phone: one step at a time, picked by data-step on <main>.
     .lightbox-arrow.next {
         right: 4px;
     }
-    .lightbox-count {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: calc(68px + env(safe-area-inset-bottom));
-        color: rgb(255 255 255 / .75);
-        font-size: 13px;
-        text-align: center;
-    }
     @keyframes lightbox-in {
         from { opacity: 0; }
     }
