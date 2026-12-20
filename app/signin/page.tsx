@@ -3,12 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, enabledProviders } from "@/auth";
 import { signInWithEmail, signInWithGoogle } from "@/app/actions";
+import { TRAP_FIELD } from "@/lib/sign-in-guard";
 
 export const metadata = { title: "Sign in · Windsor Greetings" };
 
 const errorText: Record<string, string> = {
   Verification: "That sign-in link has expired or was already used. Ask for a new one.",
   OAuthAccountNotLinked: "That email already has an account. Sign in with the email link instead.",
+  TooMany: "Too many sign-in emails were asked for. Wait an hour and try again, or continue with Google.",
 };
 
 export default async function SignInPage({ searchParams }: PageProps<"/signin">) {
@@ -40,6 +42,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
 
         <form action={signInWithEmail}>
           <input type="hidden" name="next" value={next} />
+          {/* A trap for bots: hidden from people (and screen readers), so only a bot fills it in. */}
+          <div className="trap-field" aria-hidden="true">
+            <label htmlFor={TRAP_FIELD}>Website</label>
+            <input id={TRAP_FIELD} name={TRAP_FIELD} type="text" tabIndex={-1} autoComplete="off" />
+          </div>
           <label htmlFor="email" className="form-label small">Email</label>
           <input id="email" name="email" type="email" required className="form-control mb-2" placeholder="you@example.com" autoComplete="email" />
           <button className="btn btn-secondary w-100">Email me a sign-in link</button>

@@ -52,9 +52,9 @@ export async function designTotals() {
       .innerJoin(sentCards, eq(savedCards.cardId, sentCards.id))
       .groupBy(sentCards.designId),
   ]);
-  const totals = new Map<string, { made: number; shared: number; read: number; sent: number; saved: number }>();
+  const totals = new Map<string, { made: number; shared: number; read: number; reader: number; sent: number; saved: number }>();
   const row = (id: string) => {
-    if (!totals.has(id)) totals.set(id, { made: 0, shared: 0, read: 0, sent: 0, saved: 0 });
+    if (!totals.has(id)) totals.set(id, { made: 0, shared: 0, read: 0, reader: 0, sent: 0, saved: 0 });
     return totals.get(id)!;
   };
   for (const c of counted) row(c.designId)[c.kind] += c.n;
@@ -81,10 +81,12 @@ export async function listUsers(query: string) {
       email: users.email,
       name: users.name,
       createdAt: users.createdAt,
-      google: sql<boolean>`exists (select 1 from ${accounts} where ${accounts.userId} = ${users.id} and ${accounts.provider} = 'google')`,
-      sent: sql<number>`(select count(*) from ${sentCards} where ${sentCards.userId} = ${users.id} and ${sentCards.deletedAt} is null)::int`,
-      kept: sql<number>`(select count(*) from ${savedCards} where ${savedCards.userId} = ${users.id})::int`,
-      favorites: sql<number>`(select count(*) from ${favorites} where ${favorites.userId} = ${users.id})::int`,
+      // "users"."id" is written out: inside these subqueries a bare "id" would
+      // mean the subquery table's own id column (sent_cards has one).
+      google: sql<boolean>`exists (select 1 from ${accounts} where ${accounts.userId} = "users"."id" and ${accounts.provider} = 'google')`,
+      sent: sql<number>`(select count(*) from ${sentCards} where ${sentCards.userId} = "users"."id" and ${sentCards.deletedAt} is null)::int`,
+      kept: sql<number>`(select count(*) from ${savedCards} where ${savedCards.userId} = "users"."id")::int`,
+      favorites: sql<number>`(select count(*) from ${favorites} where ${favorites.userId} = "users"."id")::int`,
     })
     .from(users)
     .where(q ? or(ilike(users.email, `%${q}%`), ilike(users.name, `%${q}%`)) : undefined)

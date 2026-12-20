@@ -1,14 +1,16 @@
 "use client";
-// The admin dashboard's daily graph: cards made, shared and read, one line each.
+// The admin dashboard's daily graph: cards made, shared and read, and readers
+// (a device's first opening of a card), one line each.
 // Hover (or tap) a day to read its numbers; "Table" shows the same data as rows.
 import { useState } from "react";
 
-export type Day = { day: string; made: number; shared: number; read: number };
+export type Day = { day: string; made: number; shared: number; read: number; reader: number };
 
 const SERIES = [
   { key: "made", label: "Made", color: "var(--series-1)" },
   { key: "shared", label: "Shared", color: "var(--series-2)" },
   { key: "read", label: "Read", color: "var(--series-3)" },
+  { key: "reader", label: "Readers", color: "var(--series-4)" },
 ] as const;
 
 const W = 640;
@@ -29,7 +31,7 @@ export default function DailyChart({ days }: { days: Day[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
 
-  const tick = niceStep(Math.max(1, ...days.flatMap((d) => [d.made, d.shared, d.read])));
+  const tick = niceStep(Math.max(1, ...days.flatMap((d) => [d.made, d.shared, d.read, d.reader])));
   const max = tick * 4;
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
@@ -88,7 +90,7 @@ export default function DailyChart({ days }: { days: Day[] }) {
         </div>
       ) : (
         <div className="viz-plot">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cards made, shared and read per day" onMouseLeave={() => setHover(null)}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cards made, shared and read, and readers, per day" onMouseLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="viz-grid" />

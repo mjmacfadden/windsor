@@ -40,7 +40,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         to={card.to}
         from={card.from}
         message={card.message}
-        countReadOf={getDesign(card.designId)?.id}
+        countReadOf={
+          getDesign(card.designId) && {
+            designId: card.designId,
+            cardKey: `link:${card.designId}:${card.to}:${card.from}:${card.message}`,
+          }
+        }
         saveButton={
           getDesign(card.designId) && (
             <SaveCardButton

@@ -46,11 +46,18 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
+        <h2 className="h6">Sign-in emails</h2>
+        <p>
+          When you ask for a sign-in link, we note the email address and a scrambled code made from your internet
+          address (not the address itself) for one day, to stop anyone from flooding people with sign-in emails.
+        </p>
+
         <h2 className="h6">Counting cards</h2>
         <p>
           To see how the site is used, we keep daily totals: how many cards were started, shared and opened that
           day, and with which designs. These are just numbers. They aren&rsquo;t linked to you, your account or
-          your device.
+          your device. To tell a first opening from a return visit, your browser keeps a short list of the cards
+          it has opened. That list stays on your device and is never sent to us.
         </p>
 
         <h2 className="h6">Reporting a card</h2>

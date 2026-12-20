@@ -16,6 +16,7 @@ import { findSavedLinkCard, getFavoriteIds } from "@/lib/data";
 import type { CardFields } from "@/lib/share";
 import { parseCardLink, REPORT_REASONS } from "@/lib/report";
 import { eraseIfUnkept, removeUser } from "@/lib/accounts";
+import { checkSignInRequest } from "@/lib/sign-in-guard";
 import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/handwriting-store";
 
 // Short, unambiguous codes for card links: /c/k7m2qx9p
@@ -33,8 +34,8 @@ async function requireUserId(): Promise<string> {
 
 // Adds one to today's anonymous total of cards made, shared or read for a
 // design. Anyone can call it; it records no one's identity.
-export async function countCard(kind: "made" | "shared" | "read", designId: string): Promise<void> {
-  if (!["made", "shared", "read"].includes(kind) || !getDesign(designId)) return;
+export async function countCard(kind: "made" | "shared" | "read" | "reader", designId: string): Promise<void> {
+  if (!["made", "shared", "read", "reader"].includes(kind) || !getDesign(designId)) return;
   await db
     .insert(cardStats)
     .values({ day: storeDate(), kind, designId, count: 1 })
@@ -214,7 +215,11 @@ export async function setCardSaved(cardId: string, saved: boolean): Promise<void
 // ----- Sign in / out -------------------------------------------------------
 
 export async function signInWithEmail(formData: FormData): Promise<void> {
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const check = await checkSignInRequest(formData, email);
+  // A bot gets the usual "check your email" page, so it can't tell it was caught.
+  if (check === "bot") redirect("/signin/check-email");
+  if (check === "limit") redirect("/signin?error=TooMany");
   await signIn("resend", { email, redirectTo: safeRedirect(formData.get("next")) });
 }
 

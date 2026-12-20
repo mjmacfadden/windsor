@@ -18,8 +18,22 @@ import { users, accounts, sessions, verificationTokens } from "@/db/schema";
 
 const emailFrom = process.env.AUTH_EMAIL_FROM ?? "Windsor Greetings <onboarding@resend.dev>";
 
+// The emailed link opens a page with a "Sign in" button (/signin/confirm)
+// rather than signing in at once. Many workplaces' email security scanners open
+// every link in incoming mail; without the button, that alone would sign in,
+// and create an account for someone who never asked for one.
+function confirmUrl(url: string): string {
+  const u = new URL(url);
+  return `${u.origin}/signin/confirm?link=${encodeURIComponent(url)}`;
+}
+
+const sendWithResend = Resend({ from: emailFrom }).sendVerificationRequest;
+
 const emailProvider = process.env.AUTH_RESEND_KEY
-  ? Resend({ from: emailFrom })
+  ? Resend({
+      from: emailFrom,
+      sendVerificationRequest: (params) => sendWithResend({ ...params, url: confirmUrl(params.url) }),
+    })
   : Resend({
       from: emailFrom,
       apiKey: "unused",
@@ -27,7 +41,7 @@ const emailProvider = process.env.AUTH_RESEND_KEY
         if (process.env.NODE_ENV === "production") {
           throw new Error("Set AUTH_RESEND_KEY to send sign-in emails in production.");
         }
-        console.log(`\n📬 Sign-in link for ${identifier} (dev mode, no email sent):\n${url}\n`);
+        console.log(`\n📬 Sign-in link for ${identifier} (dev mode, no email sent):\n${confirmUrl(url)}\n`);
       },
     });
 
