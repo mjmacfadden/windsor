@@ -137,11 +137,26 @@ export const cardStats = pgTable(
   "card_stats",
   {
     day: date("day", { mode: "string" }).notNull(), // US Central, "YYYY-MM-DD"
-    kind: text("kind").$type<"made" | "shared" | "read">().notNull(),
+    // "read" is every opening; "reader" only a device's first opening of that card.
+    kind: text("kind").$type<"made" | "shared" | "read" | "reader">().notNull(),
     designId: text("design_id").notNull(),
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.day, t.kind, t.designId] })],
+);
+
+// Each sign-in email we send, kept a day so one address or one visitor can't
+// request a flood of them (bots fill sign-in forms with strangers' addresses).
+// `visitor` is a one-way hash of the IP address, not the address itself.
+export const signInRequests = pgTable(
+  "sign_in_requests",
+  {
+    id: serial("id").primaryKey(),
+    email: text("email").notNull(),
+    visitor: text("visitor").notNull(),
+    at: timestamp("at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [index("sign_in_requests_at_idx").on(t.at)],
 );
 
 // A card someone reported from the "Report a card" page. `cardId` is set when

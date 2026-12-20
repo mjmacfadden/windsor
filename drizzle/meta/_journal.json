@@ -36,6 +36,13 @@
       "when": 1797708285872,
       "tag": "0004_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797725031143,
+      "tag": "0005_sign_in_guard",
+      "breakpoints": true
     }
   ]
 }

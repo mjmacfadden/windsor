@@ -34,7 +34,7 @@ export default async function AdminPage() {
     openReports(),
   ]);
 
-  const series: Day[] = days.map((day) => ({ day, made: 0, shared: 0, read: 0 }));
+  const series: Day[] = days.map((day) => ({ day, made: 0, shared: 0, read: 0, reader: 0 }));
   for (const r of daily) {
     const d = series.find((s) => s.day === r.day);
     if (d) d[r.kind] = r.n;
@@ -42,7 +42,7 @@ export default async function AdminPage() {
   const newThisWeek = signups.reduce((sum, s) => sum + s.n, 0);
 
   const ranked = designs
-    .map((d) => ({ design: d, t: totals.get(d.id) ?? { made: 0, shared: 0, read: 0, sent: 0, saved: 0 } }))
+    .map((d) => ({ design: d, t: totals.get(d.id) ?? { made: 0, shared: 0, read: 0, reader: 0, sent: 0, saved: 0 } }))
     .map((r) => ({ ...r, score: r.t.shared + r.t.sent + r.t.saved }))
     .sort((a, b) => b.score - a.score || Number(b.design.id) - Number(a.design.id));
   const unused = ranked.filter((r) => r.score === 0 && r.t.read === 0).length;
@@ -70,6 +70,8 @@ export default async function AdminPage() {
             Last {DAYS} days.{" "}
             {since ? `Counting started ${since}; earlier days are blank.` : "Nothing counted yet: counts start once this is live."} Counts
             include cards sent from long links, so &ldquo;shared&rdquo; here is higher than the account total above.
+            &ldquo;Read&rdquo; counts every opening; &ldquo;readers&rdquo; counts each device once per card, so the gap
+            between them is people coming back to a card. Readers started counting later than reads.
           </p>
           <DailyChart days={series} />
         </section>
@@ -148,6 +150,7 @@ export default async function AdminPage() {
                 <th>Design</th>
                 <th className="text-end">Shared</th>
                 <th className="text-end">Read</th>
+                <th className="text-end">Readers</th>
                 <th className="text-end">Sent with account</th>
                 <th className="text-end">Saved</th>
               </tr>
@@ -164,6 +167,7 @@ export default async function AdminPage() {
                   </td>
                   <td className="text-end">{t.shared}</td>
                   <td className="text-end">{t.read}</td>
+                  <td className="text-end">{t.reader}</td>
                   <td className="text-end">{t.sent}</td>
                   <td className="text-end">{t.saved}</td>
                 </tr>
