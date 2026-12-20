@@ -31,11 +31,10 @@ export default function ReportForm({ initialLink }: { initialLink: string }) {
       </label>
       <textarea id="note" name="note" rows={3} maxLength={2000} className="form-control mb-3" />
 
-      <label htmlFor="email" className="form-label small">
-        Your email, if you&rsquo;d like a reply <span className="text-muted">(optional)</span>
-      </label>
-      <input id="email" name="email" type="email" maxLength={200} className="form-control mb-3" autoComplete="email" />
-
+      <p className="small text-muted">
+        Your account&rsquo;s email is included with the report in case we have a question. We review every report,
+        but we may not reply.
+      </p>
       {state.error && <p className="small text-danger">{state.error}</p>}
       <button className="btn btn-secondary" disabled={pending}>
         {pending ? "Sending…" : "Send report"}

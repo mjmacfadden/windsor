@@ -22,6 +22,7 @@ import {
   matchesOccasion,
   occasions,
   recipients,
+  searchNormalize,
   searchText,
   styles,
   thumbUrl,
@@ -343,7 +344,7 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   // Each filter (occasion, style, who it's for) narrows the others. `count` tells
   // how many cards a choice would show, given the rest of the filters and the search.
   const filters = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = searchNormalize(query).split(" ").filter(Boolean);
     type Picks = { occasion: string | null; style: string | null; recipient: string | null };
     const passes = ({ design: d, text }: (typeof catalog)[number], p: Picks) =>
       (!favoritesOnly || favorites.includes(d.id)) &&

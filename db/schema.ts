@@ -169,6 +169,8 @@ export const reports = pgTable(
     cardId: text("card_id"),
     reason: text("reason").notNull(),
     note: text("note").notNull().default(""),
+    // The reporter's account email, filled in automatically (reporting needs an
+    // account), so an admin can follow up if they choose.
     email: text("email").notNull().default(""),
     // "open" until an admin deletes the card or dismisses the report.
     status: text("status").$type<"open" | "removed" | "dismissed">().notNull().default("open"),

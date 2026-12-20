@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { findSavedLinkCard, getFavoriteIds, getSentCard, getUserName } from "@/lib/data";
-import { getDesign, imageUrl, storeDate } from "@/lib/designs";
+import { getDesign, imageUrl, previewImageUrl, storeDate } from "@/lib/designs";
 import CardDesigner from "@/components/CardDesigner";
 import CardViewer from "@/components/CardViewer";
 import SaveCardButton from "@/components/SaveCardButton";
@@ -15,7 +15,7 @@ function param(value: string | string[] | undefined): string {
 
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
   const design = getDesign(param((await searchParams).imageId));
-  return design ? { openGraph: { images: [imageUrl(design)] } } : {};
+  return design ? { openGraph: { images: [previewImageUrl(design)] } } : {};
 }
 
 export default async function Home({ searchParams }: PageProps<"/">) {
