@@ -4,16 +4,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { getSentCard, isCardSaved } from "@/lib/data";
-import { getDesign, imageUrl } from "@/lib/designs";
+import { getDesign, imageUrl, previewImageUrl } from "@/lib/designs";
 import CardViewer from "@/components/CardViewer";
 import SaveCardButton from "@/components/SaveCardButton";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
   const card = await getSentCard((await params).slug);
   if (!card || card.deletedAt) return {};
+  const design = getDesign(card.designId);
   return {
     title: card.fromName ? `A card from ${card.fromName} · Windsor Greetings` : "Windsor Greetings",
-    openGraph: { images: [imageUrl(getDesign(card.designId))] },
+    openGraph: design ? { images: [previewImageUrl(design)] } : undefined,
   };
 }
 

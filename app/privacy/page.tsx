@@ -62,8 +62,9 @@ export default function PrivacyPage() {
 
         <h2 className="h6">Reporting a card</h2>
         <p>
-          If you <Link href="/report">report a card</Link>, we keep the card&rsquo;s link, your reason and note,
-          and your email if you give it, so we can review the card and reply. We look at a card&rsquo;s contents
+          Reporting a card takes an account. If you <Link href="/report">report a card</Link>, we keep the
+          card&rsquo;s link, your reason and note, and your account&rsquo;s email, so we can review the card and
+          follow up if we need to. We look at a card&rsquo;s contents
           only when it&rsquo;s reported, and may delete cards that are abusive, threatening or spam.
         </p>
 

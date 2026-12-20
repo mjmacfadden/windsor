@@ -99,7 +99,7 @@ export default async function AdminPage() {
                     {report.note && <p className="small mb-1">&ldquo;{report.note}&rdquo;</p>}
                     {report.email && (
                       <p className="small mb-1">
-                        Reply to <a href={`mailto:${report.email}`}>{report.email}</a>
+                        From <a href={`mailto:${report.email}`}>{report.email}</a>
                       </p>
                     )}
                     {text ? (

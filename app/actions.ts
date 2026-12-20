@@ -49,11 +49,14 @@ export async function countCard(kind: "made" | "shared" | "read" | "reader", des
 
 export type ReportState = { ok: boolean; error?: string };
 
+// Reporting takes an account, so reports come from real people and an admin
+// can reach the reporter at their account's email.
 export async function reportCard(_: ReportState, formData: FormData): Promise<ReportState> {
+  const email = (await auth())?.user?.email;
+  if (!email) return { ok: false, error: "Sign in to report a card." };
   const link = String(formData.get("link") ?? "").trim().slice(0, 4000);
   const reason = String(formData.get("reason") ?? "");
   const note = String(formData.get("note") ?? "").trim().slice(0, 2000);
-  const email = String(formData.get("email") ?? "").trim().slice(0, 200);
   const card = parseCardLink(link);
   if (!card) return { ok: false, error: "That doesn't look like a Windsor Greetings card link. Copy it from the address bar while the card is open." };
   if (!REPORT_REASONS.includes(reason)) return { ok: false, error: "Pick a reason." };

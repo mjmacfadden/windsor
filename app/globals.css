@@ -696,6 +696,12 @@ Phone: one step at a time, picked by data-step on <main>.
     padding-left: 34px;
     border-radius: 999px;
 }
+/* The hint text: light and pale, so it doesn't read as a filled-in search. */
+.search input::placeholder {
+    color: #ADB0B3;
+    font-weight: 300;
+    opacity: 1;
+}
 /* Filters: Occasion ▾  Style ▾  For ▾  ☆, on one line under the search. */
 .filter-bar {
     display: flex;

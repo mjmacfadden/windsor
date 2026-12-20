@@ -10,7 +10,8 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.mts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "print-check": "tsx scripts/print-check.mts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",

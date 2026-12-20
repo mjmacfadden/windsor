@@ -1,5 +1,11 @@
 // The catalog of card designs. Ported from the `imagesData` array in the old scripts.js.
-// Each design has a full-size image in public/img/<file>.jpg and a thumbnail in public/img/thumbs/<file>.jpg.
+// Each design has, in public/img:
+//   <file>.webp         the card as shown on screen (800 × 1120)
+//   thumbs/<file>.webp  the grid thumbnail (320 × 448)
+//   <file>.jpg          the same card as JPEG, only for link previews (some apps
+//                       that show a picture for a pasted link don't read WebP)
+// Print files (full size, for Printful) are kept apart, in public/img/print.
+import { frontText } from "./front-text";
 
 export type Design = {
   id: string;
@@ -16,7 +22,7 @@ export type Design = {
 export const PRINTFUL_HOME = "https://windsorgreetings.printful.me/";
 
 // Shown on the front of the card before a design is picked.
-export const PLACEHOLDER_IMAGE = "/img/choose_a_design.jpg";
+export const PLACEHOLDER_IMAGE = "/img/choose_a_design.webp";
 
 export const designs: Design[] = [
   { id: "1", file: "birthday_balloon_cake", name: "Birthday - Balloon Cake", categories: ["birthday","birthday_boy"], tags: ["cute"], recipients: ["kids"], printfulUrl: "https://windsorgreetings.printful.me/product/birthday-balloon-cake" },
@@ -141,6 +147,10 @@ export const designs: Design[] = [
   { id: "121", file: "fathers_day_rad_dad", name: "Father's Day - Rad Dad", categories: ["fathers_day"], tags: ["funny","retro"], recipients: ["dad"], printfulUrl: PRINTFUL_HOME },
   { id: "122", file: "fourth_of_july_popsicle", name: "Fourth of July - Popsicle", categories: ["fourth_of_july"], tags: ["funny","cute","retro"], recipients: ["kids"], printfulUrl: PRINTFUL_HOME },
   { id: "123", file: "christmas_merry_everything", name: "Christmas - Merry Everything", categories: ["christmas"], tags: ["funny","cute","retro"], recipients: ["kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "124", file: "congratulations_new_driver", name: "Congratulations - New Driver", categories: ["congratulations","other"], tags: ["funny","vintage"], recipients: ["kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "125", file: "new_year_gold_toast", name: "New Year - Gold Toast", categories: ["new_year"], tags: ["elegant","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "126", file: "new_year_groovy", name: "New Year - Groovy", categories: ["new_year"], tags: ["retro","floral"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "127", file: "new_year_linocut_clock", name: "New Year - Linocut Clock", categories: ["new_year"], tags: ["vintage","elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
@@ -155,6 +165,9 @@ export const occasions: Occasion[] = [
   { id: "get_well", label: "Get well" },
   { id: "just_because", label: "Just because" },
   { id: "sympathy", label: "Sympathy" },
+  // Cards for a moment too specific for the list (a new driver…); a card can be
+  // filed here as well as under a broader occasion.
+  { id: "other", label: "Other" },
   { id: "holidays", label: "Holidays", sub: [
     { id: "valentines_day", label: "Valentine's Day" },
     { id: "lunar_new_year", label: "Lunar New Year" },
@@ -209,11 +222,22 @@ const labelFor = new Map<string, string>([
   ...styles.map((s) => [s.id, s.label] as [string, string]),
   ...recipients.map((r) => [r.id, `for ${r.label}`] as [string, string]),
 ]);
+// Lowercase, apostrophes dropped and other punctuation turned into spaces, so
+// "mothers day" finds "Mother's Day" and "new driver" finds "New Driver!".
+export function searchNormalize(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
 export function searchText(design: Design): string {
-  return [design.name, ...design.categories, ...design.tags, ...design.recipients]
-    .map((w) => labelFor.get(w) ?? w)
-    .join(" ")
-    .toLowerCase();
+  return searchNormalize(
+    [design.name, frontText[design.id] ?? "", ...design.categories, ...design.tags, ...design.recipients]
+      .map((w) => labelFor.get(w) ?? w)
+      .join(" "),
+  );
 }
 
 export function getDesign(id: string | null | undefined): Design | undefined {
@@ -221,11 +245,16 @@ export function getDesign(id: string | null | undefined): Design | undefined {
 }
 
 export function imageUrl(design: Design | undefined): string {
-  return design ? `/img/${design.file}.jpg` : PLACEHOLDER_IMAGE;
+  return design ? `/img/${design.file}.webp` : PLACEHOLDER_IMAGE;
+}
+
+// The picture shown when a card's link is pasted into a message or post.
+export function previewImageUrl(design: Design): string {
+  return `/img/${design.file}.jpg`;
 }
 
 export function thumbUrl(design: Design): string {
-  return `/img/thumbs/${design.file}.jpg`;
+  return `/img/thumbs/${design.file}.webp`;
 }
 
 // ---------------------------------------------------------------------------
