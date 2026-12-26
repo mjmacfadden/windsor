@@ -22,6 +22,7 @@ import { checkHandwritingPng, removeHandwriting, storeHandwriting } from "@/lib/
 // Short, unambiguous codes for card links: /c/k7m2qx9p
 const newCardId = customAlphabet("23456789abcdefghjkmnpqrstuvwxyz", 8);
 
+// The card maker stops at 1000 characters; older cards can have up to 2000.
 const LIMITS = { name: 100, message: 2000 };
 
 async function requireUserId(): Promise<string> {

@@ -36,6 +36,10 @@ import { countCard, importFavorites, saveCard, saveHandwrittenCard, setFavorite,
 // How many designs to show at first, and how many more each time you near the end.
 const PAGE_SIZE = 48;
 
+// The longest message that's still comfortable to read on a card. Cards sent
+// before this limit can be longer, and the server still accepts those.
+const MESSAGE_LIMIT = 1000;
+
 
 // Favorites for signed-out visitors live in localStorage, under the same key the
 // old site used, so people keep the stars they already set.
@@ -58,9 +62,12 @@ function writeLocalFavorites(ids: string[] | null) {
 }
 
 // The card being written (design, To, From, message) is kept in this browser's
-// storage, not in the address bar, so a refresh brings it back without the
-// message ending up in the browser's history. The address bar shows only the
-// design, e.g. /?imageId=50.
+// storage, not in the address bar, so the message never ends up in the browser's
+// history. The address bar shows only the design, e.g. /?imageId=50.
+// - Refreshing that page brings the text back.
+// - The plain home page always starts a new card, and offers the unfinished one
+//   in a small bar ("Continue" or "Discard").
+// - Once a card is shared or saved, its draft is gone.
 const DRAFT_KEY = "card-draft";
 type Draft = { designId?: string; to: string; from: string; message: string };
 function readDraftText(): string | null {
@@ -70,15 +77,36 @@ function readDraftText(): string | null {
     return null; // storage turned off
   }
 }
-function writeDraft(draft: Draft) {
+function writeDraft(draft: Draft | null) {
   try {
-    if (!draft.to && !draft.from && !draft.message) localStorage.removeItem(DRAFT_KEY);
-    else localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else localStorage.removeItem(DRAFT_KEY);
   } catch {
     // storage full or turned off: the draft just isn't kept
   }
 }
-const noChanges = () => () => {}; // the draft is only read once, when the page opens
+// Whether anything was written. The user's own name alone doesn't count: it's
+// filled in on the From line of every new card.
+function hasText(card: { to: string; from: string; message: string }, yourName = "") {
+  return Boolean(card.to || card.message || (card.from && card.from !== yourName));
+}
+function parseDraft(text: string | null, yourName?: string): Draft | null {
+  if (!text) return null;
+  try {
+    const saved = JSON.parse(text) as Partial<Draft>;
+    const draft = { designId: saved.designId, to: saved.to ?? "", from: saved.from ?? "", message: saved.message ?? "" };
+    return hasText(draft, yourName) ? draft : null;
+  } catch {
+    return null;
+  }
+}
+const noChanges = () => () => {};
+// Reads the draft the first time it's asked for and sticks to that answer, so
+// sharing (which clears the draft) doesn't change the card on screen.
+function readDraftOnce() {
+  let text: string | null | undefined;
+  return () => (text === undefined ? (text = readDraftText()) : text);
+}
 
 type Step = "pick" | "write";
 
@@ -98,35 +126,44 @@ type Props = {
   today: string;
 };
 
-// Opens the card maker with the saved draft when the page itself names no
-// card text (a link with a message, or editing a sent card, wins).
-// The server can't see the draft, so it renders without it; the browser then
-// opens the card maker again with it (the `key` change starts it fresh).
+// Decides which card the maker opens with: the one in the address, the saved
+// draft, or a new one. The server can't see the draft, so it renders without it;
+// the browser then opens the card maker again (the `key` change starts it fresh).
 export default function CardDesigner(props: Props) {
-  const draftText = useSyncExternalStore(noChanges, readDraftText, () => null);
-  const { initial, editing } = props;
-  const pageHasText = Boolean(initial.to || initial.from || initial.message);
-  let draft: Draft | null = null;
-  if (draftText && !editing && !pageHasText) {
-    try {
-      const saved = JSON.parse(draftText) as Partial<Draft>;
-      draft = {
-        designId: initial.designId || saved.designId, // a design in the link wins
-        to: saved.to ?? "",
-        from: saved.from ?? "",
-        message: saved.message ?? "",
-      };
-    } catch {
-      draft = null;
-    }
-  }
-  let start = draft ?? initial;
+  const { editing, yourName } = props;
+  const [readDraft] = useState(readDraftOnce);
+  const draftOnOpen = useSyncExternalStore(noChanges, readDraft, () => null);
+  // The card in the address when the page opened. Later server refreshes pass
+  // new props, which must not swap the card someone is writing.
+  const [address] = useState(props.initial);
+  // Set by "Continue" in the unfinished-card bar: the draft as it was then.
+  const [continued, setContinued] = useState<{ draftText: string | null } | null>(null);
+
+  // Editing a sent card, or a link with its own text, has nothing to do with the draft.
+  const draft = editing || (!continued && hasText(address)) ? null : parseDraft(continued ? continued.draftText : draftOnOpen, yourName);
+  // Otherwise only a refresh of the draft's own page reopens it.
+  const openDraft = !!draft && (!!continued || (!!address.designId && address.designId === draft.designId));
+
+  let start: Draft = openDraft ? draft : address;
   // A new card (not an edit) with no From yet starts with the user's name.
-  if (!editing && !start.from && props.yourName) start = { ...start, from: props.yourName };
-  return <CardMaker key={draft ? "draft" : "page"} {...props} initial={start} />;
+  if (!editing && !start.from && yourName) start = { ...start, from: yourName };
+  return (
+    <CardMaker
+      key={continued ? "continued" : openDraft ? "draft" : "page"}
+      {...props}
+      initial={start}
+      hasUnfinished={!!draft && !openDraft}
+      onContinue={() => setContinued({ draftText: readDraftText() })}
+    />
+  );
 }
 
-function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Props) {
+type MakerProps = Props & {
+  hasUnfinished: boolean; // there's a draft that isn't the card on screen
+  onContinue: () => void;
+};
+
+function CardMaker({ initial, signedIn, accountFavorites, editing, today, yourName, hasUnfinished, onContinue }: MakerProps) {
   // The designs in drug-store aisle order, each with the words a search can match.
   const catalog = useMemo(
     () => aisleOrder(designs, today).map((d) => ({ design: d, text: searchText(d) })),
@@ -207,17 +244,30 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   // ----- The address bar shows the chosen design; the text is kept as a draft
   // in this browser (see DRAFT_KEY). When editing a sent card neither changes:
   // the address stays /?edit=<id>.
-  // The draft is saved only once something has changed, so a page that opens
-  // empty (before the saved draft is read) never wipes it out.
-  const changed = useRef(false);
+  // An older draft is left alone until something is written here: only picking a
+  // design doesn't replace it.
+  const wrote = useRef(hasText(initial, yourName));
+  const finishedKey = useRef<string | null>(null); // the card as last shared or saved
+  const [offerClosed, setOfferClosed] = useState(false); // the "unfinished card" bar
   useEffect(() => {
     if (editing) return;
     window.history.replaceState(null, "", designId ? `/?imageId=${encodeURIComponent(designId)}` : "/");
-    const same =
-      designId === getDesign(initial.designId)?.id && to === initial.to && from === initial.from && message === initial.message;
-    if (!same) changed.current = true;
-    if (changed.current) writeDraft({ designId, to, from, message });
-  }, [designId, to, from, message, editing, initial]);
+    const written = hasText({ to, from, message }, yourName);
+    if (written) wrote.current = true;
+    if (!wrote.current) return;
+    const key = JSON.stringify([designId, to, from, message]);
+    writeDraft(written && finishedKey.current !== key ? { designId, to, from, message } : null);
+  }, [designId, to, from, message, editing, yourName]);
+
+  // Shared or saved: it's no longer a draft, so the next visit starts a new card.
+  function finishDraft() {
+    if (editing) return;
+    finishedKey.current = JSON.stringify([designId, to, from, message]);
+    if (wrote.current) writeDraft(null);
+  }
+
+  // Signing in comes back to this design, which brings the text back too.
+  const signInUrl = designId ? `/signin?callbackUrl=${encodeURIComponent(`/?imageId=${designId}`)}` : "/signin";
 
   // ----- Anonymous counts for the admin graph: a card is "made" the first time
   // someone writes on it (once per visit), "shared" each time a new link goes out.
@@ -234,6 +284,7 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   function onType(setter: (v: string) => void) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setter(e.target.value);
+      setOfferClosed(true); // this card is the draft now
       if (e.target.value) setFlipped(true); // show the back while writing
     };
   }
@@ -304,7 +355,9 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
   }
 
   async function save() {
-    if (await saveToMyCards()) showToast(editing ? "CHANGES SAVED" : "SAVED TO MY CARDS");
+    if (!(await saveToMyCards())) return;
+    finishDraft();
+    showToast(editing ? "CHANGES SAVED" : "SAVED TO MY CARDS");
   }
 
   // ----- Share: signed-in users get a short saved link; everyone else the long one.
@@ -334,9 +387,13 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
           text: "I sent you a little something from Windsor Greetings.",
           url,
         })
+        .then(finishDraft)
         .catch(() => {}); // the person closed the share sheet
     } else {
-      if (await copyText(url)) showToast("URL COPIED");
+      if (await copyText(url)) {
+        finishDraft();
+        showToast("URL COPIED");
+      }
     }
   }
 
@@ -451,6 +508,26 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
         </div>
       )}
 
+      {hasUnfinished && !offerClosed && (
+        <div className="editing-banner">
+          <span>
+            <i className="bi bi-pencil" /> You have an unfinished card.
+          </span>
+          <span className="editing-links">
+            <button type="button" onClick={onContinue}>Continue</button>
+            <button
+              type="button"
+              onClick={() => {
+                writeDraft(null);
+                setOfferClosed(true);
+              }}
+            >
+              Discard
+            </button>
+          </span>
+        </div>
+      )}
+
       {/* ---------- The card and its message (left column on desktop) ---------- */}
       <aside className="composer">
         <div className="step-header only-mobile">
@@ -504,12 +581,17 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
                 <input type="text" className="form-control" placeholder="to..." value={to} onChange={onType(setTo)} maxLength={100} />
                 <input type="text" className="form-control" placeholder="from..." value={from} onChange={onType(setFrom)} maxLength={100} />
               </div>
-              <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={2000} />
+              <textarea className="form-control" rows={3} placeholder="message..." value={message} onChange={onType(setMessage)} maxLength={MESSAGE_LIMIT} />
+              {message.length >= MESSAGE_LIMIT - 100 && (
+                <p className="message-left" role="status">
+                  {message.length < MESSAGE_LIMIT ? `${MESSAGE_LIMIT - message.length} characters left` : "That's as long as a message can be"}
+                </p>
+              )}
             </>
           ) : !signedIn ? (
             <p className="hand-note small text-muted">
               Write a note on paper and we&apos;ll put it on the card in your own handwriting.{" "}
-              <Link href="/signin" className="text-muted">Sign in</Link> (it&apos;s free) to add one.
+              <Link href={signInUrl} className="text-muted">Sign in</Link> (it&apos;s free) to add one.
             </p>
           ) : null}
         </form>
@@ -527,7 +609,7 @@ function CardMaker({ initial, signedIn, accountFavorites, editing, today }: Prop
           </div>
           {!signedIn && (
             <p className="small text-muted my-0">
-              <Link href="/signin" className="text-muted">Sign in</Link> to get a short link, save the cards you send and keep your favorites.
+              <Link href={signInUrl} className="text-muted">Sign in</Link> to get a short link, save the cards you send and keep your favorites.
             </p>
           )}
           <a href={design?.printfulUrl ?? PRINTFUL_HOME} target="_blank" rel="noreferrer" className="btn btn-outline-secondary w-100 paper-copy">

@@ -38,7 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="container-fluid site-header">
           <div className="row">
             <div className="col pt-3">
-              <Link href="/">
+              {/* A plain link, not <Link>: it reloads the page, so the logo always starts a new card. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href="/">
                 <Image
                   src="/img/windsor_logo.png"
                   alt="Windsor Greetings"
@@ -48,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   style={{ height: "auto" }}
                   priority
                 />
-              </Link>
+              </a>
             </div>
           </div>
           <AccountLink />
