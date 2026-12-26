@@ -19,9 +19,14 @@ padding-bottom:40px
     font-size:24px;
     font-family: var(--font-limelight), sans-serif;
 }
+/* Inside the card: quiet To / From lines, so the message leads. */
 .back h2{
     font-size:14px;
-    font-weight:700;
+    font-weight:400;
+}
+.back h2 .label{
+    font-weight:300;
+    color:#6c757d;
 }
 .copied{
     position:fixed;
@@ -62,7 +67,7 @@ padding-bottom:40px
     border-radius: 10px;
     box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
     font-size:22px;
-    font-weight:100;
+    font-weight:300;
 }
 .flip .front {
     transform: rotateY(0deg);
@@ -141,6 +146,12 @@ p.jiggle {
     font-size: 20px;
     cursor: pointer; /* Optional: Change cursor to pointer */
     transition: transform 0.2s ease;
+}
+
+/* "click to flip" on a received card: the arrow's tip ends just below the card.
+   (The card maker sets its own, under .composer.) */
+#flipTrigger {
+    margin-top: -14px;
 }
 
 /* Apply the jiggle animation on hover */
@@ -541,6 +552,19 @@ ADDED IN THE NEXT.JS VERSION
 /* Keep line breaks the sender typed in the message. */
 #message {
     white-space: pre-wrap;
+    margin: 0;
+}
+/* Long messages shrink to fit (components/FlipCard.tsx). Scrolling is only a
+   last resort, for text that wouldn't fit even at the smallest size. */
+.flip > .back {
+    overflow: hidden auto;
+    overflow-wrap: anywhere;
+}
+.message-left {
+    margin: 0;
+    text-align: right;
+    font-size: 12px;
+    color: #6c757d;
 }
 
 /*
@@ -592,7 +616,7 @@ Phone: one step at a time, picked by data-step on <main>.
 }
 .composer #flipTrigger {
     font-size: 15px;
-    margin-top: 24px; /* room for the arrow's tip, which sits above the text */
+    margin-top: 4px; /* the arrow's tip ends just below the card */
     margin-bottom: 8px;
 }
 .fields {
@@ -620,7 +644,7 @@ Phone: one step at a time, picked by data-step on <main>.
     }
     .composer #flipTrigger {
         font-size: 13px;
-        margin-top: 12px;
+        margin-top: 5px;
         margin-bottom: 2px;
     }
     .composer #flipTrigger img.arrow {
@@ -1348,13 +1372,25 @@ HANDWRITTEN NOTES (components/HandwritingCapture.tsx, InkArranger.tsx)
     color: #495057;
     text-align: left;
 }
+@media (max-width: 767px) {
+    .editing-banner {
+        margin-bottom: 12px; /* the search area below slides up by this much */
+    }
+}
 .editing-banner .editing-links {
     display: flex;
     gap: 14px;
 }
-.editing-banner a {
+.editing-banner a,
+.editing-banner button {
     color: #495057;
     font-weight: 600;
+}
+.editing-banner button {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
 }
 .hw-tip {
     font-size: 13px;

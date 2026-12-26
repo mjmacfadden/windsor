@@ -124,4 +124,5 @@ export const frontText: Record<string, string> = {
   "125": "Happy New Year",
   "126": "Happy New Year!",
   "127": "Happy New Year!",
+  "128": "Merry Christmas",
 };

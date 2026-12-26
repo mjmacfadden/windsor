@@ -151,6 +151,7 @@ export const designs: Design[] = [
   { id: "125", file: "new_year_gold_toast", name: "New Year - Gold Toast", categories: ["new_year"], tags: ["elegant","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "126", file: "new_year_groovy", name: "New Year - Groovy", categories: ["new_year"], tags: ["retro","floral"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "127", file: "new_year_linocut_clock", name: "New Year - Linocut Clock", categories: ["new_year"], tags: ["vintage","elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "128", file: "christmas_mid_century_dance", name: "Christmas - Mid-Century Dance", categories: ["christmas"], tags: ["retro","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
