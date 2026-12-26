@@ -125,4 +125,13 @@ export const frontText: Record<string, string> = {
   "126": "Happy New Year!",
   "127": "Happy New Year!",
   "128": "Merry Christmas",
+  "129": "Happy New Year!",
+  "130": "Cheers to a New Year",
+  "131": "Happy New Year",
+  "132": "Happy New Year!",
+  "133": "New Year, Level Up!",
+  "134": "Happy New Year!",
+  "135": "Happy New Year",
+  "136": "New Year. Same Attitude.",
+  "137": "Happy New Year!",
 };
