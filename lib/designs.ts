@@ -152,6 +152,15 @@ export const designs: Design[] = [
   { id: "126", file: "new_year_groovy", name: "New Year - Groovy", categories: ["new_year"], tags: ["retro","floral"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "127", file: "new_year_linocut_clock", name: "New Year - Linocut Clock", categories: ["new_year"], tags: ["vintage","elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "128", file: "christmas_mid_century_dance", name: "Christmas - Mid-Century Dance", categories: ["christmas"], tags: ["retro","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "129", file: "new_year_mid_century_party", name: "New Year - Mid-Century Party", categories: ["new_year"], tags: ["retro","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "130", file: "new_year_watercolor_champagne", name: "New Year - Watercolor Champagne", categories: ["new_year"], tags: ["elegant","floral"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "131", file: "new_year_travel_poster", name: "New Year - Travel Poster", categories: ["new_year"], tags: ["vintage","scenic"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "132", file: "new_year_paper_cut_midnight", name: "New Year - Paper-Cut Midnight", categories: ["new_year"], tags: ["elegant","scenic"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "133", file: "new_year_pixel_countdown", name: "New Year - Pixel Countdown", categories: ["new_year"], tags: ["retro","scenic"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "134", file: "new_year_neon_diner", name: "New Year - Neon Diner", categories: ["new_year"], tags: ["retro","vintage"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "135", file: "new_year_folk_art_birds", name: "New Year - Folk Art Birds", categories: ["new_year"], tags: ["floral","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "136", file: "new_year_funny_cat", name: "New Year - Same Attitude Cat", categories: ["new_year"], tags: ["funny","vintage","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "137", file: "new_year_corgi_party", name: "New Year - Corgi Party", categories: ["new_year"], tags: ["cute","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
