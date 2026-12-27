@@ -161,6 +161,19 @@ export const designs: Design[] = [
   { id: "135", file: "new_year_folk_art_birds", name: "New Year - Folk Art Birds", categories: ["new_year"], tags: ["floral","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "136", file: "new_year_funny_cat", name: "New Year - Same Attitude Cat", categories: ["new_year"], tags: ["funny","vintage","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "137", file: "new_year_corgi_party", name: "New Year - Corgi Party", categories: ["new_year"], tags: ["cute","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "140", file: "valentines_mid_century_dance", name: "Valentine's Day - Mid-Century Dance", categories: ["valentines_day"], tags: ["retro","vintage"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "141", file: "valentines_folk_art_birds", name: "Valentine's Day - Folk Art Birds", categories: ["valentines_day"], tags: ["floral","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "142", file: "valentines_paper_cut_hearts", name: "Valentine's Day - Paper-Cut Hearts", categories: ["valentines_day"], tags: ["elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "143", file: "valentines_travel_poster", name: "Valentine's Day - Venice Travel Poster", categories: ["valentines_day"], tags: ["vintage","scenic"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "144", file: "valentines_watercolor_roses", name: "Valentine's Day - Watercolor Roses", categories: ["valentines_day","anniversary"], tags: ["elegant","floral"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "145", file: "valentines_corgi_love", name: "Valentine's Day - Corgi Love", categories: ["valentines_day"], tags: ["cute","animals"], recipients: ["kids"], printfulUrl: PRINTFUL_HOME },
+  { id: "146", file: "valentines_pixel_controllers", name: "Valentine's Day - Player 2 Controllers", categories: ["valentines_day","anniversary"], tags: ["retro","cute"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "147", file: "valentines_neon_theater", name: "Valentine's Day - Neon Theater", categories: ["valentines_day"], tags: ["retro","vintage"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "148", file: "valentines_mid_century_scooter", name: "Valentine's Day - Mid-Century Scooter", categories: ["valentines_day"], tags: ["retro","vintage"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "149", file: "valentines_paper_cut_bouquet", name: "Valentine's Day - Paper-Cut Bouquet", categories: ["valentines_day"], tags: ["elegant","floral"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "150", file: "valentines_cozy_bistro", name: "Valentine's Day - Cozy Bistro", categories: ["valentines_day","just_because"], tags: ["scenic","elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "151", file: "valentines_storybook_foxes", name: "Valentine's Day - Storybook Foxes", categories: ["valentines_day"], tags: ["cute","animals"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "152", file: "valentines_funny_basset", name: "Valentine's Day - I Tolerate You Most", categories: ["valentines_day","anniversary"], tags: ["funny","vintage","animals"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
