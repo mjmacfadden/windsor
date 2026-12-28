@@ -174,6 +174,12 @@ export const designs: Design[] = [
   { id: "150", file: "valentines_cozy_bistro", name: "Valentine's Day - Cozy Bistro", categories: ["valentines_day","just_because"], tags: ["scenic","elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
   { id: "151", file: "valentines_storybook_foxes", name: "Valentine's Day - Storybook Foxes", categories: ["valentines_day"], tags: ["cute","animals"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
   { id: "152", file: "valentines_funny_basset", name: "Valentine's Day - I Tolerate You Most", categories: ["valentines_day","anniversary"], tags: ["funny","vintage","animals"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "153", file: "valentines_coral_brush_script", name: "Valentine's Day - Coral Brush Script", categories: ["valentines_day"], tags: ["elegant"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "154", file: "valentines_donut_change", name: "Valentine's Day - Donut Ever Change", categories: ["valentines_day","just_because"], tags: ["funny","cute"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "155", file: "valentines_owl_always_love", name: "Valentine's Day - Owl Always Love You", categories: ["valentines_day","anniversary"], tags: ["cute","funny","animals"], recipients: [], printfulUrl: PRINTFUL_HOME },
+  { id: "156", file: "valentines_pb_and_j", name: "Valentine's Day - PB and J", categories: ["valentines_day","anniversary"], tags: ["cute","funny","retro"], recipients: ["partner","friend"], printfulUrl: PRINTFUL_HOME },
+  { id: "157", file: "valentines_so_glad_its_you", name: "Valentine's Day - So Glad It's You", categories: ["valentines_day","anniversary"], tags: ["cute"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
+  { id: "158", file: "valentines_vinyl_spin", name: "Valentine's Day - You Make My Heart Spin", categories: ["valentines_day","anniversary"], tags: ["retro"], recipients: ["partner"], printfulUrl: PRINTFUL_HOME },
 ];
 
 // Occasions, shown as the first row of filter buttons. A card is filed under the
