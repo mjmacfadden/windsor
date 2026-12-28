@@ -147,4 +147,10 @@ export const frontText: Record<string, string> = {
   "150": "Sending You Love",
   "151": "Happy Valentine's Day!",
   "152": "I Tolerate You Most.",
+  "153": "Happy Valentine's Day",
+  "154": "Donut Ever Change!",
+  "155": "Owl Always Love You.",
+  "156": "We Just Go Together",
+  "157": "So Glad It's You.",
+  "158": "You Make My Heart Spin.",
 };
